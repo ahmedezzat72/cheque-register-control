@@ -12,9 +12,8 @@
 > **Topics:** `cheque-register` `post-dated-cheques` `treasury` `cash-control`
 > `arabic` `rtl` `excel` `openpyxl` `accounting` `maturity-calendar`
 >
-> **Live demo:** publishing pending — planned repository name
-> `cheque-register-control`. No live URL is claimed yet; run `index.html`
-> locally (see below).
+> **Live demo:** https://ahmedezzat72.github.io/cheque-register-control/
+> **Repository:** https://github.com/ahmedezzat72/cheque-register-control
 
 عرض صمّمه محاسب بمساعدة الذكاء الاصطناعي (accountant-designed, AI-assisted demo)
 لأغراض المحفظة والتعلم. كل الأسماء والبنوك وأرقام الشيكات **SAMPLE خيالية** —
@@ -147,8 +146,7 @@ that update KPIs/table/charts together, validated CRUD, CSV import/export
 round-trip, print view, localStorage persistence with SAMPLE reset, and live
 zero-difference checks. All data is fictional SAMPLE data; it is a
 portfolio/learning demo, not banking or legal advice. Responsive from 320px
-to desktop, no CDN. Live demo publishing is pending (planned repo name
-`cheque-register-control`).
+to desktop, no CDN. Live demo: https://ahmedezzat72.github.io/cheque-register-control/
 
 ## المؤلف
 

@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سجل الشيكات والشيكات الآجلة | Cheque Register &amp; Post-Dated Cheque Control</title>
+<meta name="description" content="Arabic RTL cheque register demo: received and issued post-dated cheques lifecycle, maturity calendar, bounced-cheque follow-up, endorsement tracking and zero-difference checks. SAMPLE data only.">
+<style>
+:root{
+  --teal:#0d3b3e; --teal2:#14555a; --teal3:#1f7a72;
+  --sand:#e8dcc3; --sand2:#f4ecd9; --gold:#b98a2f; --gold2:#d4af5a;
+  --bg:#f3efe4; --card:#fffdf6; --ink:#173237; --muted:#68766e;
+  --line:#ddd3ba; --ok:#1d7a4f; --warn:#b3261e; --amber:#96690a;
+  --radius:16px; --shadow:0 12px 30px rgba(13,59,62,.14);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink);line-height:1.65;overflow-x:hidden;
+  background:
+   repeating-linear-gradient(0deg,transparent 0 27px,rgba(185,138,47,.05) 27px 28px),
+   radial-gradient(900px 420px at 85% -80px,rgba(212,175,90,.28),transparent 60%),
+   radial-gradient(800px 400px at 5% 0,rgba(31,122,114,.16),transparent 55%),var(--bg);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:var(--teal2)}
+.wrap{max-width:1440px;margin:0 auto;padding:18px clamp(12px,3vw,34px) 48px;width:100%}
+/* cheque-paper hero */
+.hero{position:relative;overflow:hidden;border-radius:22px;color:var(--teal);
+  padding:clamp(22px,4vw,42px);box-shadow:var(--shadow);border:1px solid var(--gold2);
+  background:
+   repeating-linear-gradient(45deg,rgba(20,85,90,.035) 0 2px,transparent 2px 9px),
+   linear-gradient(135deg,#fdf8ea 0%,var(--sand2) 55%,#eadfc4 100%)}
+.hero::before{content:"";position:absolute;inset:10px;border:1.5px dashed rgba(185,138,47,.55);border-radius:16px;pointer-events:none}
+.hero::after{content:"SAMPLE";position:absolute;inset:auto auto 6% 4%;font-size:clamp(44px,9vw,110px);
+  font-weight:900;letter-spacing:8px;color:rgba(20,85,90,.07);transform:rotate(-8deg);pointer-events:none}
+.hero h1{margin:10px 0 6px;font-size:clamp(25px,4.4vw,44px);line-height:1.3;max-width:24ch;position:relative;z-index:1}
+.hero p{margin:6px 0;max-width:74ch;position:relative;z-index:1}
+.badge{display:inline-flex;align-items:center;min-height:32px;padding:4px 14px;border-radius:999px;
+  background:linear-gradient(90deg,var(--teal2),var(--teal3));color:#fff;font-weight:700;font-size:13px;position:relative;z-index:1}
+.payline{border-bottom:2px solid rgba(185,138,47,.6);max-width:640px;padding-bottom:2px;font-weight:700;color:var(--teal2)}
+.hero-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;position:relative;z-index:1}
+.hero-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;
+  border:1.5px solid var(--teal2);color:var(--teal);text-decoration:none;font-weight:700;background:rgba(255,255,255,.55)}
+.hero-links a:hover{background:#fff}
+.disclaimer{font-size:13.5px;color:#4d5c55}
+nav.jump{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+nav.jump a{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;background:var(--card);
+  border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:clamp(14px,2.4vw,24px);margin:16px 0;min-width:0}
+.card h2{margin:0 0 4px;font-size:clamp(19px,2.6vw,25px);color:var(--teal)}
+.card h3{margin:0 0 8px;color:var(--teal)}
+.sub{color:var(--muted);margin:0 0 14px;font-size:14.5px}
+.toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;align-items:end}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:5px;color:var(--teal)}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;font-size:16px;font-family:inherit;
+  border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(212,175,90,.45);border-color:var(--gold)}
+.btns{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+button{min-height:44px;min-width:44px;padding:9px 18px;border-radius:12px;border:1.5px solid var(--teal2);
+  background:var(--teal2);color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+button:hover{background:var(--teal)}
+button.ghost{background:#fff;color:var(--teal2)}
+button.gold{background:var(--gold);border-color:var(--gold)}
+button.small{min-height:44px;padding:6px 12px;font-size:13.5px;border-radius:10px}
+button.danger{background:#fff;color:var(--warn);border-color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:13px;margin:16px 0}
+.kpi{background:linear-gradient(160deg,#fff,var(--sand2));border:1px solid var(--line);border-top:5px solid var(--gold);
+  border-radius:16px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.kpi:nth-child(even){border-top-color:var(--teal3)}
+.kpi.alert{border-top-color:var(--warn)}
+.kpi .t{color:var(--muted);font-size:13.5px;font-weight:700}
+.kpi .v{font-size:clamp(21px,3vw,29px);font-weight:800;color:var(--teal);overflow-wrap:anywhere}
+.kpi .n{font-size:13px;color:var(--muted)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:11px}
+.check{border:1.5px solid #bfe3d2;background:#eef8f2;border-radius:14px;padding:12px 14px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.check.bad{border-color:#f0c2c0;background:#fdf0ef;color:var(--warn)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.grid2>.card{margin:0}
+.bar-row{display:grid;grid-template-columns:minmax(110px,32%) 1fr minmax(84px,auto);gap:10px;align-items:center;margin:11px 0;font-size:14px}
+.bar-track{height:20px;background:#eee5cd;border-radius:999px;overflow:hidden;min-width:0}
+.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal3),var(--teal2));min-width:0;transition:width .35s}
+.bar-fill.issued{background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.bar-fill.hot{background:linear-gradient(90deg,#e0655f,var(--warn))}
+.bar-val{font-weight:800;color:var(--teal);text-align:left;overflow-wrap:anywhere}
+.legend{font-size:14px;color:var(--muted)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.attn{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.attn li{border:1.5px solid var(--line);border-inline-start:6px solid var(--gold);border-radius:12px;
+  padding:10px 14px;background:#fff;overflow-wrap:anywhere}
+.attn li.hot{border-inline-start-color:var(--warn);background:#fdf3f2}
+.attn li.soon{border-inline-start-color:var(--amber);background:#fdf8ea}
+.table-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:980px;background:#fff;font-size:14.5px}
+th{background:var(--teal);color:#fff;padding:11px 10px;text-align:right;white-space:nowrap}
+td{padding:10px;border-top:1px solid var(--line);vertical-align:middle}
+tr:nth-child(even) td{background:#fbf7ea}
+.num{font-weight:700;white-space:nowrap}
+.pill{display:inline-block;padding:2px 11px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.pill.ok{background:#e2f3e9;color:var(--ok)} .pill.bad{background:#fbe7e5;color:var(--warn)}
+.pill.warn{background:#fdf0d3;color:var(--amber)} .pill.info{background:#e0efec;color:var(--teal2)}
+.pill.gold{background:#f3e7c8;color:#7a5a12} .pill.grey{background:#eceae2;color:#5c665f}
+.rowbtns{display:flex;flex-wrap:wrap;gap:6px}
+.forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.forms .card{margin:0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
+.fgrid .wide{grid-column:1/-1}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+.msg{font-weight:700}
+.msg.err{color:var(--warn)} .msg.warnmsg{color:var(--amber)}
+footer{color:var(--muted);font-size:14px;text-align:center;padding:18px 8px}
+@media (max-width:1024px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}}
+@media (max-width:820px){.hero{border-radius:18px}table{min-width:880px}}
+@media (max-width:768px){.bar-row{grid-template-columns:minmax(96px,34%) 1fr minmax(76px,auto)}}
+@media (max-width:560px){
+  .wrap{padding:12px 10px 36px}.btns button{flex:1 1 44%}
+  .bar-row{grid-template-columns:1fr;gap:4px}.bar-val{text-align:right}
+  nav.jump a{flex:1 1 30%;justify-content:center}
+}
+@media (max-width:390px){.kpis{grid-template-columns:1fr 1fr}.kpi{padding:12px}.kpi .v{font-size:19px}}
+@media (max-width:340px){.kpis{grid-template-columns:1fr}.btns button{flex-basis:100%}}
+@media print{
+  @page{size:A4 landscape;margin:11mm}
+  body{background:#fff;padding:0}.wrap{max-width:none;padding:0}
+  nav.jump,.toolbar-card,.forms,.btns,button,.hero-links{display:none!important}
+  .hero{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .card,.kpi{box-shadow:none;break-inside:avoid}
+  .table-scroll{overflow:visible}table{min-width:0;font-size:11px}
+  th,td{padding:5px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <span class="badge">SAMPLE — بيانات تجريبية خيالية</span>
+  <h1>سجل الشيكات والشيكات الآجلة</h1>
+  <p class="payline">ادفعوا بموجب هذا السجل: متابعة دورة حياة كل شيك من الاستلام أو الإصدار حتى التحصيل أو الصرف</p>
+  <p>شيكات واردة من العملاء وصادرة للموردين: استلام وإيداع وتحصيل، ارتجاع ومتابعة وشيك بديل،
+     تظهير للغير، إصدار وتقديم للصرف — مع تقويم استحقاق أسبوعي وقائمة انتباه وفحوص صفرية حية.</p>
+  <p class="disclaimer">عرض ويب صمّمه محاسب بمساعدة الذكاء الاصطناعي (accountant-designed, AI-assisted demo)
+     لأغراض المحفظة والتعلم. كل الأسماء والبنوك والأرقام SAMPLE خيالية — ليست بيانات شيكات أو بنوك حقيقية،
+     وليس هذا نظامًا محاسبيًا متكاملًا ولا استشارة مصرفية أو قانونية.</p>
+  <div class="hero-links">
+    <a href="https://ahmedezzat72.github.io/" target="_blank" rel="noopener">محفظة أعمال أحمد عزت</a>
+    <a href="https://github.com/ahmedezzat72" target="_blank" rel="noopener">GitHub — ahmedezzat72</a>
+    <a href="#register">سجل الشيكات</a>
+    <a href="#form-card">إضافة / تعديل شيك</a>
+  </div>
+</header>
+
+<nav class="jump" aria-label="أقسام الصفحة">
+  <a href="#attention">قائمة الانتباه</a><a href="#maturity">تقويم الاستحقاق</a>
+  <a href="#register">سجل الشيكات</a><a href="#checks-card">الفحوص الصفرية</a><a href="#form-card">إضافة / تعديل</a>
+</nav>
+
+<section class="card toolbar-card" aria-label="الفلاتر والأدوات">
+  <h2>الفلاتر والأدوات</h2>
+  <p class="sub">تاريخ التقييم (As-of) يعيد حساب الاستحقاقات والتنبيهات فورًا.
+     الفلاتر تحدّث المؤشرات وقائمة الانتباه وتقويم الاستحقاق والجدول معًا؛ الفحوص الصفرية على السجل كاملًا دائمًا.</p>
+  <div class="toolbar">
+    <div><label for="f-asof">تاريخ التقييم</label><input id="f-asof" type="date"></div>
+    <div><label for="f-search">بحث (طرف / رقم شيك / فاتورة / ملاحظة)</label><input id="f-search" type="search" placeholder="ابحث هنا…"></div>
+    <div><label for="f-type">النوع</label><select id="f-type">
+      <option value="">واردة وصادرة</option><option value="received">واردة من عملاء</option>
+      <option value="issued">صادرة لموردين</option></select></div>
+    <div><label for="f-status">الحالة</label><select id="f-status"><option value="">كل الحالات</option></select></div>
+    <div><label for="f-bank">البنك</label><select id="f-bank"><option value="">كل البنوك</option></select></div>
+    <div><label for="f-from">الاستحقاق من</label><input id="f-from" type="date"></div>
+    <div><label for="f-to">الاستحقاق إلى</label><input id="f-to" type="date"></div>
+  </div>
+  <div class="btns">
+    <button type="button" id="btn-export">تصدير CSV (السجل كاملًا)</button>
+    <button type="button" class="ghost" id="btn-import">استيراد CSV</button>
+    <input type="file" id="file-import" accept=".csv,text/csv" hidden>
+    <button type="button" class="ghost" id="btn-print">طباعة / PDF</button>
+    <button type="button" class="gold" id="btn-reset">استعادة بيانات SAMPLE</button>
+    <button type="button" class="danger" id="btn-clear">مسح كل البيانات</button>
+  </div>
+  <p class="sub msg" id="io-msg" role="status"></p>
+</section>
+
+<section class="kpis" id="kpis" aria-label="مؤشرات الشيكات"></section>
+
+<div class="grid2">
+  <section class="card" id="attention" aria-label="قائمة الانتباه">
+    <h2>قائمة الانتباه</h2>
+    <p class="sub">مرتجعة تحتاج متابعة، مستحقة خلال 7 أيام أو تجاوزت الاستحقاق، وواردة محفوظة بلا إيداع منذ أكثر من 30 يومًا.</p>
+    <ul class="attn" id="attn-list"></ul>
+  </section>
+  <section class="card" id="maturity" aria-label="تقويم الاستحقاق">
+    <h2>تقويم الاستحقاق (الشيكات القائمة)</h2>
+    <p class="sub"><span class="dot" style="background:var(--teal3)"></span>واردة قائمة
+       <span class="dot" style="background:var(--gold)"></span>صادرة قائمة — مجمعة أسبوعيًا من تاريخ التقييم.</p>
+    <div id="maturity-chart"></div>
+    <h3 style="margin-top:18px">القائمة حسب الحالة</h3>
+    <div id="status-chart"></div>
+  </section>
+</div>
+
+<section class="card" id="checks-card" aria-label="فحوص صفرية">
+  <h2>فحوص صفرية حية (السجل كاملًا)</h2>
+  <p class="sub">كل شيك وارد يجب أن يكون في حالة واحدة: قائم أو محصّل أو مرتجع أو مظهّر أو ملغي — وكذلك الصادر.
+     لو أي فرق لم يعد 0.00 فهناك حالة غير معروفة أو مبلغ مفقود.</p>
+  <div class="checks" id="checks"></div>
+</section>
+
+<section class="card" id="register">
+  <h2>سجل الشيكات</h2>
+  <p class="sub" id="register-sub"></p>
+  <div class="table-scroll"><table><thead><tr>
+    <th>النوع</th><th>رقم الشيك</th><th>البنك</th><th>الساحب / المستفيد</th><th>الإصدار</th>
+    <th>الاستحقاق</th><th>المبلغ (ج.م)</th><th>الفاتورة المرتبطة</th><th>الحالة</th>
+    <th>تاريخ الحالة</th><th>متابعة / بديل</th><th>إجراءات</th>
+  </tr></thead><tbody id="tb-cheques"></tbody></table></div>
+</section>
+
+<div class="forms">
+<section class="card" id="form-card">
+  <h2 id="form-title">إضافة شيك</h2>
+  <p class="sub">المبلغ يجب أن يكون أكبر من صفر. الاستحقاق قبل الإصدار أو تكرار رقم الشيك على نفس البنك
+     يظهران تحذيرًا أولًا — اضغط حفظ مرة أخرى للتأكيد إن كان مقصودًا.</p>
+  <form id="cheque-form" novalidate>
+    <div class="fgrid">
+      <div><label for="in-type">النوع</label><select id="in-type">
+        <option value="received">وارد من عميل</option><option value="issued">صادر لمورد</option></select></div>
+      <div><label for="in-no">رقم الشيك</label><input id="in-no" inputmode="numeric" placeholder="مثال: 884150"></div>
+      <div><label for="in-bank">البنك</label><input id="in-bank" placeholder="اسم البنك (SAMPLE)"></div>
+      <div><label for="in-party">الساحب / المستفيد</label><input id="in-party" placeholder="اسم العميل أو المورد"></div>
+      <div><label for="in-issue">تاريخ الإصدار</label><input id="in-issue" type="date"></div>
+      <div><label for="in-due">تاريخ الاستحقاق</label><input id="in-due" type="date"></div>
+      <div><label for="in-amount">المبلغ (ج.م)</label><input id="in-amount" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="in-invoice">الفاتورة المرتبطة</label><input id="in-invoice" placeholder="INV-S-… / PUR-S-…"></div>
+      <div><label for="in-status">الحالة</label><select id="in-status"></select></div>
+      <div><label for="in-statusdate">تاريخ الحالة</label><input id="in-statusdate" type="date"></div>
+      <div><label for="in-replacement">رابط شيك بديل / أصل مرتجع (رقم)</label><input id="in-replacement" placeholder="رقم الشيك المرتبط"></div>
+      <div class="wide"><label for="in-note">ملاحظة متابعة (خصوصًا للمرتجع)</label>
+        <textarea id="in-note" rows="2" placeholder="مثال: مرتجع — اتفقنا على بديل بتاريخ…"></textarea></div>
+    </div>
+    <div class="btns">
+      <button type="submit" id="btn-save">حفظ الشيك</button>
+      <button type="button" class="ghost" id="btn-cancel-edit" hidden>إلغاء التعديل</button>
+    </div>
+    <p class="sub msg" id="form-msg" role="status"></p>
+  </form>
+</section>
+
+<section class="card" aria-label="دورة حياة الشيك">
+  <h2>دورة حياة الشيك في هذا السجل</h2>
+  <p class="sub">زر «تقديم الحالة» في الجدول ينقل الشيك للخطوة التالية ويختمها بتاريخ التقييم.</p>
+  <ul class="attn">
+    <li><strong>وارد:</strong> مستلم ← مودع بالبنك ← محصّل، أو مرتجع (متابعة + بديل)، أو مظهّر للغير، أو ملغي.</li>
+    <li><strong>صادر:</strong> مصدر ← مقدّم للصرف ← مصروف، أو مرتجع (تسوية فورية)، أو ملغي قبل التسليم.</li>
+    <li class="soon"><strong>قائم</strong> يعني لم يُحسم بعد: وارد (مستلم/مودع) وصادر (مصدر/مقدّم) — وهو أساس صافي مركز الشيكات.</li>
+    <li class="hot"><strong>مرتجع</strong> لا يختفي من السجل: يبقى بقيمته وملاحظة متابعته ورابط بديله حتى التسوية.</li>
+  </ul>
+  <p class="sub" style="margin-top:14px">تنبيه نطاق: أداة عرض وتعلم ببيانات SAMPLE خيالية.
+     ليست بديلًا عن كشف حساب بنكي أو مراجعة محاسب مختص، ولا تقدم مشورة مصرفية أو قانونية
+     بشأن الشيكات المرتجعة أو التظهير — راجع بنكك ومستشارك المختص لبيانات حقيقية.</p>
+</section>
+</div>
+
+<footer>
+  أحمد عزت أحمد — محاسب، القاهرة وعن بُعد (Cairo &amp; Remote) ·
+  <a href="https://ahmedezzat72.github.io/" target="_blank" rel="noopener">Portfolio</a> ·
+  <a href="https://github.com/ahmedezzat72" target="_blank" rel="noopener">GitHub</a><br>
+  Cheque Register &amp; Post-Dated Cheque Control — SAMPLE portfolio demo, fictional data only.
+</footer>
+</div>
+<script>
+"use strict";
+/*PURE-START*/
+const STATUS_LABELS = {
+  received:"مستلم", deposited:"مودع بالبنك", cleared_r:"محصّل", bounced:"مرتجع",
+  endorsed:"مظهّر للغير", cancelled:"ملغي",
+  issued:"مصدر", presented:"مقدّم للصرف", cleared_i:"مصروف"
+};
+const RECEIVED_STATUSES = ["received","deposited","cleared","bounced","endorsed","cancelled"];
+const ISSUED_STATUSES = ["issued","presented","cleared","bounced","cancelled"];
+const OUTSTANDING = {received:["received","deposited"], issued:["issued","presented"]};
+const NEXT_STATUS = {received:"deposited", deposited:"cleared", issued:"presented", presented:"cleared"};
+
+function statusLabel(c){
+  if(c.status==="cleared") return c.type==="received" ? STATUS_LABELS.cleared_r : STATUS_LABELS.cleared_i;
+  return STATUS_LABELS[c.status] || c.status;
+}
+function isOutstanding(c){ return (OUTSTANDING[c.type]||[]).includes(c.status); }
+function parseDay(s){ const p=String(s||"").split("-").map(Number);
+  return (p.length===3 && p.every(Number.isFinite)) ? Date.UTC(p[0],p[1]-1,p[2]) : NaN; }
+function daysBetween(a,b){ return Math.round((parseDay(b)-parseDay(a))/86400000); }
+function sum(list){ return list.reduce((t,c)=>t+(+c.amount||0),0); }
+function byType(list,type){ return list.filter(c=>c.type===type); }
+function byStatus(list,type,status){ return list.filter(c=>c.type===type && c.status===status); }
+
+function computeKpis(list, asOf){
+  const recvOut = list.filter(c=>c.type==="received" && isOutstanding(c));
+  const issOut  = list.filter(c=>c.type==="issued" && isOutstanding(c));
+  const dueWeek = recvOut.filter(c=>{const d=daysBetween(asOf,c.due); return d>=0 && d<=7;});
+  const overdueNotDep = list.filter(c=>c.type==="received" && c.status==="received" && daysBetween(asOf,c.due)<0);
+  const bounced = list.filter(c=>c.status==="bounced");
+  const issDue30 = issOut.filter(c=>{const d=daysBetween(asOf,c.due); return d>=0 && d<=30;});
+  const stale = list.filter(c=>c.type==="received" && c.status==="received" && daysBetween(c.issue,asOf)>30);
+  return {
+    recvOutstanding:sum(recvOut), recvOutstandingN:recvOut.length,
+    issOutstanding:sum(issOut), issOutstandingN:issOut.length,
+    dueThisWeek:sum(dueWeek), dueThisWeekN:dueWeek.length,
+    overdueNotDeposited:sum(overdueNotDep), overdueNotDepositedN:overdueNotDep.length,
+    bouncedValue:sum(bounced), bouncedN:bounced.length,
+    bouncedRecv:sum(bounced.filter(c=>c.type==="received")),
+    bouncedIss:sum(bounced.filter(c=>c.type==="issued")),
+    issuedDue30:sum(issDue30), issuedDue30N:issDue30.length,
+    netPosition:sum(recvOut)-sum(issOut),
+    staleValue:sum(stale), staleN:stale.length
+  };
+}
+
+function maturityBuckets(list, asOf){
+  const defs=[["متأخرة الاستحقاق",-Infinity,-1],["هذا الأسبوع (0-7)",0,7],
+    ["الأسبوع الثاني (8-14)",8,14],["الأسبوع الثالث (15-21)",15,21],
+    ["حتى 30 يومًا (22-30)",22,30],["بعد 30 يومًا",31,Infinity]];
+  return defs.map(([label,lo,hi])=>{
+    const inB=c=>{const d=daysBetween(asOf,c.due); return isOutstanding(c)&&d>=lo&&d<=hi;};
+    const r=list.filter(c=>c.type==="received"&&inB(c));
+    const i=list.filter(c=>c.type==="issued"&&inB(c));
+    return {label, received:sum(r), receivedN:r.length, issued:sum(i), issuedN:i.length};
+  });
+}
+
+function attentionList(list, asOf){
+  const items=[];
+  for(const c of list){
+    if(c.status==="bounced")
+      items.push({level:"hot", cheque:c, text:"مرتجع يحتاج متابعة وتسوية"});
+    else if(isOutstanding(c) && daysBetween(asOf,c.due)<0)
+      items.push({level:"hot", cheque:c, text:"تجاوز تاريخ الاستحقاق وهو ما زال قائمًا"});
+    else if(isOutstanding(c) && daysBetween(asOf,c.due)<=7)
+      items.push({level:"soon", cheque:c, text:"يستحق خلال 7 أيام"});
+    if(c.type==="received" && c.status==="received" && daysBetween(c.issue,asOf)>30)
+      items.push({level:"soon", cheque:c, text:"وارد محفوظ بلا إيداع منذ أكثر من 30 يومًا"});
+  }
+  const rank={hot:0,soon:1};
+  return items.sort((a,b)=>rank[a.level]-rank[b.level] ||
+    String(a.cheque.due).localeCompare(String(b.cheque.due)));
+}
+
+function zeroChecks(list){
+  const rTotal=sum(byType(list,"received")), iTotal=sum(byType(list,"issued"));
+  const rParts=sum(list.filter(c=>c.type==="received"&&isOutstanding(c)))
+    +sum(byStatus(list,"received","cleared"))+sum(byStatus(list,"received","bounced"))
+    +sum(byStatus(list,"received","endorsed"))+sum(byStatus(list,"received","cancelled"));
+  const iParts=sum(list.filter(c=>c.type==="issued"&&isOutstanding(c)))
+    +sum(byStatus(list,"issued","cleared"))+sum(byStatus(list,"issued","bounced"))
+    +sum(byStatus(list,"issued","cancelled"));
+  const k=computeKpis(list,"9999-12-31");
+  const statusSumR=RECEIVED_STATUSES.reduce((t,s)=>t+sum(byStatus(list,"received",s)),0);
+  const statusSumI=ISSUED_STATUSES.reduce((t,s)=>t+sum(byStatus(list,"issued",s)),0);
+  return [
+    {label:"وارد: قائم + محصّل + مرتجع + مظهّر + ملغي − إجمالي الوارد", diff:rParts-rTotal},
+    {label:"صادر: قائم + مصروف + مرتجع + ملغي − إجمالي الصادر", diff:iParts-iTotal},
+    {label:"مجموع الوارد حسب الحالة − إجمالي الوارد", diff:statusSumR-rTotal},
+    {label:"مجموع الصادر حسب الحالة − إجمالي الصادر", diff:statusSumI-iTotal},
+    {label:"صافي المركز − (قائم وارد − قائم صادر)",
+     diff:k.netPosition-(k.recvOutstanding-k.issOutstanding)}
+  ];
+}
+
+function validateCheque(c, list, editingId){
+  const errors=[], warnings=[];
+  if(!["received","issued"].includes(c.type)) errors.push("اختر نوع الشيك");
+  if(!String(c.no||"").trim()) errors.push("رقم الشيك مطلوب");
+  if(!String(c.bank||"").trim()) errors.push("البنك مطلوب");
+  if(!String(c.party||"").trim()) errors.push("الساحب / المستفيد مطلوب");
+  if(!( +c.amount>0)) errors.push("المبلغ يجب أن يكون أكبر من صفر");
+  if(isNaN(parseDay(c.issue))) errors.push("تاريخ الإصدار غير صالح");
+  if(isNaN(parseDay(c.due))) errors.push("تاريخ الاستحقاق غير صالح");
+  const allowed=c.type==="issued"?ISSUED_STATUSES:RECEIVED_STATUSES;
+  if(!allowed.includes(c.status)) errors.push("الحالة لا تناسب نوع الشيك");
+  if(!isNaN(parseDay(c.issue)) && !isNaN(parseDay(c.due)) && daysBetween(c.issue,c.due)<0)
+    warnings.push("تحذير: تاريخ الاستحقاق قبل تاريخ الإصدار");
+  const dup=list.some(x=>x.id!==editingId && x.type===c.type &&
+    String(x.no).trim()===String(c.no).trim() &&
+    String(x.bank).trim()===String(c.bank).trim());
+  if(dup) warnings.push("تحذير: يوجد شيك بنفس الرقم على نفس البنك في نفس السجل");
+  return {errors,warnings};
+}
+
+const CSV_COLS=["id","type","cheque_no","bank","party","issue_date","due_date","amount_egp",
+  "invoice_ref","status","status_date","follow_up_note","replacement_link"];
+function csvEscape(v){ const s=String(v??"");
+  return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+function toCsv(list){
+  const rows=list.map(c=>[c.id,c.type,c.no,c.bank,c.party,c.issue,c.due,c.amount,
+    c.invoice,c.status,c.statusDate,c.note,c.replacement].map(csvEscape).join(","));
+  return CSV_COLS.join(",")+"\n"+rows.join("\n")+"\n";
+}
+function parseCsv(text){
+  const rows=[]; let row=[],cell="",quoted=false;
+  const s=String(text).replace(/^\uFEFF/,"");
+  for(let i=0;i<s.length;i++){ const ch=s[i];
+    if(quoted){ if(ch==='"'){ if(s[i+1]==='"'){cell+='"';i++;} else quoted=false; } else cell+=ch; }
+    else if(ch==='"') quoted=true;
+    else if(ch===","){ row.push(cell); cell=""; }
+    else if(ch==="\n"||ch==="\r"){ if(ch==="\r"&&s[i+1]==="\n") i++;
+      row.push(cell); cell=""; if(row.some(v=>v.trim()!=="")) rows.push(row); row=[]; }
+    else cell+=ch;
+  }
+  row.push(cell); if(row.some(v=>v.trim()!=="")) rows.push(row);
+  if(!rows.length) return [];
+  const head=rows[0].map(h=>h.trim());
+  const idx={}; CSV_COLS.forEach(col=>idx[col]=head.indexOf(col));
+  if(idx.type<0||idx.cheque_no<0||idx.amount_egp<0)
+    throw new Error("أعمدة CSV المطلوبة غير موجودة: type, cheque_no, amount_egp");
+  return rows.slice(1).map((r,i)=>({
+    id:(idx.id>=0&&r[idx.id])||("IMP-"+(i+1)),
+    type:(r[idx.type]||"").trim(), no:(r[idx.cheque_no]||"").trim(),
+    bank:idx.bank>=0?(r[idx.bank]||"").trim():"",
+    party:idx.party>=0?(r[idx.party]||"").trim():"",
+    issue:idx.issue_date>=0?(r[idx.issue_date]||"").trim():"",
+    due:idx.due_date>=0?(r[idx.due_date]||"").trim():"",
+    amount:+((r[idx.amount_egp]||"").replace(/,/g,""))||0,
+    invoice:idx.invoice_ref>=0?(r[idx.invoice_ref]||"").trim():"",
+    status:idx.status>=0?(r[idx.status]||"").trim():"",
+    statusDate:idx.status_date>=0?(r[idx.status_date]||"").trim():"",
+    note:idx.follow_up_note>=0?(r[idx.follow_up_note]||""):"",
+    replacement:idx.replacement_link>=0?(r[idx.replacement_link]||"").trim():""
+  }));
+}
+/*PURE-END*/
+
+const SEED = {"asOf":"2026-12-26","cheques":[
+{"id":"R-01","type":"received","no":"884120","bank":"بنك الواحة","party":"شركة الأفق للتجارة","issue":"2026-11-02","due":"2027-01-15","amount":85000,"invoice":"INV-S-301","status":"received","statusDate":"2026-11-02","note":"شيك آجل محفوظ بالخزنة — SAMPLE","replacement":""},
+{"id":"R-02","type":"received","no":"884135","bank":"بنك الواحة","party":"شركة الأفق للتجارة","issue":"2026-12-01","due":"2026-12-30","amount":42000,"invoice":"INV-S-318","status":"received","statusDate":"2026-12-01","note":"يُودع قبل الاستحقاق بيوم عمل","replacement":""},
+{"id":"R-03","type":"received","no":"771902","bank":"بنك الشروق","party":"مؤسسة الربيع للأغذية","issue":"2026-11-20","due":"2026-12-20","amount":36500,"invoice":"INV-S-322","status":"received","statusDate":"2026-11-20","note":"تجاوز الاستحقاق ولم يُودع بعد — اتصال بالعميل","replacement":""},
+{"id":"R-04","type":"received","no":"771915","bank":"بنك الشروق","party":"مؤسسة الربيع للأغذية","issue":"2026-12-10","due":"2026-12-24","amount":28000,"invoice":"INV-S-331","status":"deposited","statusDate":"2026-12-24","note":"أُودع للتحصيل وفي انتظار الإضافة","replacement":""},
+{"id":"R-05","type":"received","no":"552310","bank":"بنك الوادي","party":"متاجر المدينة الحديثة","issue":"2026-10-15","due":"2026-11-15","amount":54000,"invoice":"INV-S-270","status":"cleared","statusDate":"2026-11-16","note":"تم التحصيل والإضافة","replacement":""},
+{"id":"R-06","type":"received","no":"552388","bank":"بنك الوادي","party":"متاجر المدينة الحديثة","issue":"2026-12-05","due":"2027-01-05","amount":61500,"invoice":"INV-S-340","status":"received","statusDate":"2026-12-05","note":"","replacement":""},
+{"id":"R-07","type":"received","no":"330741","bank":"بنك الرمال","party":"مجموعة التلال للتوزيع","issue":"2026-11-01","due":"2026-12-01","amount":47000,"invoice":"INV-S-285","status":"bounced","statusDate":"2026-12-02","note":"مرتجع — تم الاتفاق على شيك بديل","replacement":"330755"},
+{"id":"R-08","type":"received","no":"330755","bank":"بنك الرمال","party":"مجموعة التلال للتوزيع","issue":"2026-12-03","due":"2027-01-03","amount":47000,"invoice":"INV-S-285","status":"received","statusDate":"2026-12-03","note":"بديل عن الشيك المرتجع 330741","replacement":"330741"},
+{"id":"R-09","type":"received","no":"910204","bank":"بنك الواحة","party":"شركة الساحل للضيافة","issue":"2026-09-20","due":"2026-10-20","amount":96000,"invoice":"INV-S-240","status":"cleared","statusDate":"2026-10-21","note":"تم التحصيل والإضافة","replacement":""},
+{"id":"R-10","type":"received","no":"910260","bank":"بنك الواحة","party":"شركة الساحل للضيافة","issue":"2026-12-15","due":"2027-01-20","amount":78000,"invoice":"INV-S-352","status":"received","statusDate":"2026-12-15","note":"","replacement":""},
+{"id":"R-11","type":"received","no":"664018","bank":"بنك الشروق","party":"مكتبات المعرفة","issue":"2026-11-10","due":"2026-12-10","amount":19500,"invoice":"INV-S-298","status":"endorsed","statusDate":"2026-11-25","note":"تم التظهير لمورد — SAMPLE","replacement":""},
+{"id":"R-12","type":"received","no":"664030","bank":"بنك الشروق","party":"مكتبات المعرفة","issue":"2026-12-18","due":"2026-12-28","amount":22750,"invoice":"INV-S-358","status":"received","statusDate":"2026-12-18","note":"يستحق هذا الأسبوع","replacement":""},
+{"id":"R-13","type":"received","no":"221540","bank":"بنك الوادي","party":"شركة البرج للإلكترونيات","issue":"2026-10-01","due":"2026-11-01","amount":33000,"invoice":"INV-S-255","status":"bounced","statusDate":"2026-11-03","note":"مرتجع — في انتظار شيك بديل أو تحويل","replacement":""},
+{"id":"R-14","type":"received","no":"221601","bank":"بنك الوادي","party":"شركة البرج للإلكترونيات","issue":"2026-12-20","due":"2027-02-01","amount":51200,"invoice":"INV-S-366","status":"received","statusDate":"2026-12-20","note":"","replacement":""},
+{"id":"R-15","type":"received","no":"448812","bank":"بنك الرمال","party":"مطاعم الحديقة","issue":"2026-11-28","due":"2026-12-26","amount":16400,"invoice":"INV-S-333","status":"deposited","statusDate":"2026-12-26","note":"أُودع اليوم — SAMPLE","replacement":""},
+{"id":"R-16","type":"received","no":"448830","bank":"بنك الرمال","party":"مطاعم الحديقة","issue":"2026-12-12","due":"2027-01-12","amount":24900,"invoice":"INV-S-345","status":"cancelled","statusDate":"2026-12-19","note":"أُلغي واستُبدل بتحويل بنكي","replacement":""},
+{"id":"R-17","type":"received","no":"119377","bank":"بنك الواحة","party":"شركة الأفق للتجارة","issue":"2026-08-15","due":"2026-09-15","amount":60000,"invoice":"INV-S-210","status":"cleared","statusDate":"2026-09-16","note":"تم التحصيل والإضافة","replacement":""},
+{"id":"R-18","type":"received","no":"119402","bank":"بنك الواحة","party":"شركة النور للتوريدات","issue":"2026-12-22","due":"2026-12-31","amount":38900,"invoice":"INV-S-370","status":"received","statusDate":"2026-12-22","note":"يستحق هذا الأسبوع","replacement":""},
+{"id":"I-01","type":"issued","no":"500101","bank":"بنك الواحة","party":"مورد التغليف الحديث","issue":"2026-12-01","due":"2027-01-02","amount":44000,"invoice":"PUR-S-410","status":"issued","statusDate":"2026-12-01","note":"تأكد من الرصيد قبل الاستحقاق","replacement":""},
+{"id":"I-02","type":"issued","no":"500102","bank":"بنك الواحة","party":"شركة الألبان المتحدة","issue":"2026-11-15","due":"2026-12-15","amount":31500,"invoice":"PUR-S-388","status":"cleared","statusDate":"2026-12-16","note":"تم الصرف","replacement":""},
+{"id":"I-03","type":"issued","no":"500103","bank":"بنك الواحة","party":"مؤسسة الخضار الطازج","issue":"2026-12-10","due":"2026-12-29","amount":18750,"invoice":"PUR-S-419","status":"issued","statusDate":"2026-12-10","note":"يستحق هذا الأسبوع","replacement":""},
+{"id":"I-04","type":"issued","no":"500104","bank":"بنك الواحة","party":"شركة الصيانة المتكاملة","issue":"2026-10-20","due":"2026-11-20","amount":26000,"invoice":"PUR-S-360","status":"cleared","statusDate":"2026-11-21","note":"تم الصرف","replacement":""},
+{"id":"I-05","type":"issued","no":"500105","bank":"بنك الواحة","party":"مورد التغليف الحديث","issue":"2026-12-18","due":"2027-01-25","amount":58000,"invoice":"PUR-S-430","status":"issued","statusDate":"2026-12-18","note":"ضمن أفق 30 يومًا","replacement":""},
+{"id":"I-06","type":"issued","no":"500106","bank":"بنك الواحة","party":"شركة النظافة الشاملة","issue":"2026-11-01","due":"2026-12-01","amount":14200,"invoice":"PUR-S-341","status":"bounced","statusDate":"2026-12-02","note":"مرتجع — تسوية فورية مع المورد ومراجعة الرصيد","replacement":""},
+{"id":"I-07","type":"issued","no":"500107","bank":"بنك الواحة","party":"مؤسسة الأثاث المكتبي","issue":"2026-09-10","due":"2026-10-10","amount":72000,"invoice":"PUR-S-310","status":"cleared","statusDate":"2026-10-11","note":"تم الصرف","replacement":""},
+{"id":"I-08","type":"issued","no":"500108","bank":"بنك الواحة","party":"شركة الاتصالات التجارية","issue":"2026-12-22","due":"2027-02-10","amount":21300,"invoice":"PUR-S-438","status":"issued","statusDate":"2026-12-22","note":"","replacement":""},
+{"id":"I-09","type":"issued","no":"500109","bank":"بنك الواحة","party":"مورد التغليف الحديث","issue":"2026-11-25","due":"2026-12-24","amount":29800,"invoice":"PUR-S-402","status":"presented","statusDate":"2026-12-24","note":"قُدّم للصرف وفي انتظار الخصم","replacement":""},
+{"id":"I-10","type":"issued","no":"500110","bank":"بنك الواحة","party":"شركة الألبان المتحدة","issue":"2026-12-05","due":"2027-01-05","amount":36400,"invoice":"PUR-S-415","status":"issued","statusDate":"2026-12-05","note":"","replacement":""},
+{"id":"I-11","type":"issued","no":"500111","bank":"بنك الواحة","party":"مؤسسة الخضار الطازج","issue":"2026-11-05","due":"2026-12-05","amount":11900,"invoice":"PUR-S-375","status":"cancelled","statusDate":"2026-11-06","note":"أُلغي قبل التسليم للمورد","replacement":""},
+{"id":"I-12","type":"issued","no":"500112","bank":"بنك الواحة","party":"شركة الصيانة المتكاملة","issue":"2026-08-20","due":"2026-09-20","amount":45500,"invoice":"PUR-S-290","status":"cleared","statusDate":"2026-09-21","note":"تم الصرف","replacement":""}
+]};
+const KEY = "cheque-register-control-v1";
+
+let state = loadState();
+let editingId = null;
+let warnConfirmedFor = "";
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.cheques)) return parsed; }
+  }catch(e){ /* storage unavailable: fall back to SAMPLE */ }
+  return JSON.parse(JSON.stringify(SEED));
+}
+function saveState(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ /* ignore */ }
+}
+const $ = id => document.getElementById(id);
+const fmt = n => (+n||0).toLocaleString("en-US",{maximumFractionDigits:2});
+const fmt2 = n => (+n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc = s => String(s??"").replace(/[&<>"']/g, ch =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+
+function currentFilters(){
+  return { asOf:$("f-asof").value || SEED.asOf, q:$("f-search").value.trim(),
+    type:$("f-type").value, status:$("f-status").value, bank:$("f-bank").value,
+    from:$("f-from").value, to:$("f-to").value };
+}
+function filteredCheques(){
+  const f = currentFilters();
+  return state.cheques.filter(c=>{
+    if(f.type && c.type!==f.type) return false;
+    if(f.status && c.status!==f.status) return false;
+    if(f.bank && c.bank!==f.bank) return false;
+    if(f.from && c.due < f.from) return false;
+    if(f.to && c.due > f.to) return false;
+    if(f.q){ const hay=[c.no,c.bank,c.party,c.invoice,c.note,c.replacement,statusLabel(c)].join(" ");
+      if(!hay.includes(f.q)) return false; }
+    return true;
+  }).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+}
+
+function pillClass(c){
+  if(c.status==="bounced") return "bad";
+  if(c.status==="cleared") return "ok";
+  if(c.status==="endorsed") return "gold";
+  if(c.status==="cancelled") return "grey";
+  if(c.status==="deposited"||c.status==="presented") return "warn";
+  return "info";
+}
+
+function render(){
+  const f = currentFilters();
+  const list = filteredCheques();
+  const k = computeKpis(list, f.asOf);
+
+  const cards = [
+    ["شيكات واردة قائمة", k.recvOutstanding, k.recvOutstandingN+" شيك (مستلم + مودع)", ""],
+    ["وارد يستحق هذا الأسبوع", k.dueThisWeek, k.dueThisWeekN+" شيك خلال 7 أيام", ""],
+    ["متأخر ولم يُودع بعد", k.overdueNotDeposited, k.overdueNotDepositedN+" شيك تجاوز الاستحقاق", k.overdueNotDepositedN?"alert":""],
+    ["شيكات مرتجعة", k.bouncedValue, k.bouncedN+" شيك — وارد "+fmt(k.bouncedRecv)+" / صادر "+fmt(k.bouncedIss), k.bouncedN?"alert":""],
+    ["صادر يستحق خلال 30 يومًا", k.issuedDue30, k.issuedDue30N+" شيك — جهّز الرصيد", ""],
+    ["صافي مركز الشيكات", k.netPosition, "قائم وارد − قائم صادر ("+fmt(k.issOutstanding)+")", ""]
+  ];
+  $("kpis").innerHTML = cards.map(([t,v,n,cls]) =>
+    `<article class="kpi ${cls}"><div class="t">${t}</div><div class="v">${fmt(v)} ج.م</div><div class="n">${n}</div></article>`).join("");
+
+  const attn = attentionList(list, f.asOf);
+  $("attn-list").innerHTML = attn.length ? attn.map(a=>{
+    const c=a.cheque;
+    return `<li class="${a.level}"><strong>${esc(a.text)}</strong> — شيك ${esc(c.no)} (${esc(c.bank)})
+      ${c.type==="received"?"من":"إلى"} ${esc(c.party)} · ${fmt(c.amount)} ج.م · استحقاق ${esc(c.due)}
+      · ${esc(statusLabel(c))}${c.note?" · "+esc(c.note):""}
+      ${c.replacement?" · مرتبط ببديل/أصل: "+esc(c.replacement):""}</li>`;
+  }).join("") : `<li>لا تنبيهات عند تاريخ التقييم والفلاتر الحالية ✓</li>`;
+
+  const buckets = maturityBuckets(list, f.asOf);
+  const maxB = Math.max(1, ...buckets.flatMap(b=>[b.received,b.issued]));
+  $("maturity-chart").innerHTML = buckets.map(b=>`
+    <div class="bar-row"><span>${b.label}</span>
+      <span><span class="bar-track" style="display:block"><span class="bar-fill${b.label.startsWith("متأخرة")?" hot":""}" style="display:block;width:${(b.received/maxB*100).toFixed(1)}%"></span></span>
+      <span class="bar-track" style="display:block;margin-top:4px"><span class="bar-fill issued" style="display:block;width:${(b.issued/maxB*100).toFixed(1)}%"></span></span></span>
+      <span class="bar-val">و ${fmt(b.received)}<br>ص ${fmt(b.issued)}</span></div>`).join("");
+
+  const statusRows = [
+    ["وارد مستلم", sum(byStatus(list,"received","received"))],
+    ["وارد مودع بالبنك", sum(byStatus(list,"received","deposited"))],
+    ["وارد محصّل", sum(byStatus(list,"received","cleared"))],
+    ["وارد مظهّر للغير", sum(byStatus(list,"received","endorsed"))],
+    ["صادر مصدر", sum(byStatus(list,"issued","issued"))],
+    ["صادر مقدّم للصرف", sum(byStatus(list,"issued","presented"))],
+    ["صادر مصروف", sum(byStatus(list,"issued","cleared"))],
+    ["مرتجع (وارد + صادر)", k.bouncedValue],
+    ["ملغي (وارد + صادر)", sum(list.filter(c=>c.status==="cancelled"))]
+  ];
+  const maxS = Math.max(1, ...statusRows.map(r=>r[1]));
+  $("status-chart").innerHTML = statusRows.map(([label,v])=>`
+    <div class="bar-row"><span>${label}</span>
+      <span class="bar-track"><span class="bar-fill${label.startsWith("مرتجع")?" hot":""}" style="display:block;width:${(v/maxS*100).toFixed(1)}%"></span></span>
+      <span class="bar-val">${fmt(v)}</span></div>`).join("");
+
+  $("checks").innerHTML = zeroChecks(state.cheques).map(ch=>{
+    const ok = Math.abs(ch.diff) < 0.005;
+    return `<div class="check${ok?"":" bad"}">${ok?"✓":"⚠"} ${esc(ch.label)}<br>الفرق: ${fmt2(ch.diff)} ج.م</div>`;
+  }).join("");
+
+  $("register-sub").textContent =
+    `عرض ${list.length} من ${state.cheques.length} شيكًا عند تاريخ التقييم ${f.asOf} — مرتبة بتاريخ الاستحقاق.`;
+  $("tb-cheques").innerHTML = list.length ? list.map(c=>{
+    const next = NEXT_STATUS[c.status];
+    const nextLabel = next ? statusLabel({type:c.type,status:next}) : "";
+    return `<tr>
+      <td>${c.type==="received"?"وارد":"صادر"}</td>
+      <td class="num">${esc(c.no)}</td><td>${esc(c.bank)}</td><td>${esc(c.party)}</td>
+      <td class="num">${esc(c.issue)}</td><td class="num">${esc(c.due)}</td>
+      <td class="num">${fmt(c.amount)}</td><td>${esc(c.invoice)}</td>
+      <td><span class="pill ${pillClass(c)}">${esc(statusLabel(c))}</span></td>
+      <td class="num">${esc(c.statusDate||"—")}</td>
+      <td>${esc(c.note)}${c.replacement?`<br>بديل/أصل: <strong>${esc(c.replacement)}</strong>`:""}</td>
+      <td><div class="rowbtns">
+        ${next?`<button type="button" class="small" data-act="advance" data-id="${esc(c.id)}">← ${esc(nextLabel)}</button>`:""}
+        <button type="button" class="small ghost" data-act="edit" data-id="${esc(c.id)}">تعديل</button>
+        <button type="button" class="small danger" data-act="del" data-id="${esc(c.id)}">حذف</button>
+      </div></td></tr>`;
+  }).join("") : `<tr><td colspan="12" class="empty">لا شيكات مطابقة للفلاتر الحالية.</td></tr>`;
+
+  refreshFilterOptions();
+}
+
+function refreshFilterOptions(){
+  const keep = (id, values, allLabel) => {
+    const sel=$(id), cur=sel.value;
+    sel.innerHTML = `<option value="">${allLabel}</option>` +
+      values.map(v=>`<option value="${esc(v[0])}">${esc(v[1])}</option>`).join("");
+    sel.value = values.some(v=>v[0]===cur) ? cur : "";
+  };
+  const statuses=[...new Set(state.cheques.map(c=>c.status))];
+  keep("f-status", statuses.map(s=>[s, s==="cleared"?"محصّل / مصروف":(STATUS_LABELS[s]||s)]), "كل الحالات");
+  keep("f-bank", [...new Set(state.cheques.map(c=>c.bank))].sort().map(b=>[b,b]), "كل البنوك");
+}
+
+function fillStatusOptions(type, selected){
+  const allowed = type==="issued" ? ISSUED_STATUSES : RECEIVED_STATUSES;
+  $("in-status").innerHTML = allowed.map(s =>
+    `<option value="${s}">${statusLabel({type,status:s})}</option>`).join("");
+  if(selected && allowed.includes(selected)) $("in-status").value = selected;
+}
+
+function readForm(){
+  return { id: editingId || ("C-"+Date.now().toString(36)),
+    type:$("in-type").value, no:$("in-no").value.trim(), bank:$("in-bank").value.trim(),
+    party:$("in-party").value.trim(), issue:$("in-issue").value, due:$("in-due").value,
+    amount:+$("in-amount").value || 0, invoice:$("in-invoice").value.trim(),
+    status:$("in-status").value, statusDate:$("in-statusdate").value || $("f-asof").value,
+    note:$("in-note").value.trim(), replacement:$("in-replacement").value.trim() };
+}
+
+function resetForm(){
+  editingId=null; warnConfirmedFor="";
+  $("cheque-form").reset();
+  $("in-type").value="received"; fillStatusOptions("received","received");
+  $("in-issue").value=$("f-asof").value; $("in-statusdate").value=$("f-asof").value;
+  $("form-title").textContent="إضافة شيك";
+  $("btn-cancel-edit").hidden=true; $("form-msg").textContent="";
+}
+
+function ioMsg(text, cls){
+  const el=$("io-msg"); el.textContent=text; el.className="sub msg "+(cls||"");
+}
+
+function init(){
+  $("f-asof").value = state.asOf || SEED.asOf;
+  fillStatusOptions("received","received");
+  $("in-issue").value=$("f-asof").value; $("in-statusdate").value=$("f-asof").value;
+
+  ["f-asof","f-search","f-type","f-status","f-bank","f-from","f-to"].forEach(id=>{
+    $(id).addEventListener("input", ()=>{ state.asOf=$("f-asof").value; saveState(); render(); });
+    $(id).addEventListener("change", render);
+  });
+  $("in-type").addEventListener("change", ()=>fillStatusOptions($("in-type").value));
+
+  $("cheque-form").addEventListener("submit", ev=>{
+    ev.preventDefault();
+    const c=readForm();
+    const {errors,warnings}=validateCheque(c,state.cheques,editingId);
+    const msg=$("form-msg");
+    if(errors.length){ msg.textContent=errors.join(" · "); msg.className="sub msg err"; return; }
+    const sig=JSON.stringify([c.type,c.no,c.bank,c.issue,c.due,editingId]);
+    if(warnings.length && warnConfirmedFor!==sig){
+      warnConfirmedFor=sig;
+      msg.textContent=warnings.join(" · ")+" — اضغط «حفظ الشيك» مرة أخرى للتأكيد.";
+      msg.className="sub msg warnmsg"; return;
+    }
+    if(editingId){
+      const i=state.cheques.findIndex(x=>x.id===editingId);
+      if(i>=0) state.cheques[i]=c;
+    } else state.cheques.push(c);
+    saveState(); resetForm(); render();
+    ioMsg("تم حفظ الشيك "+c.no+" ✓");
+  });
+  $("btn-cancel-edit").addEventListener("click", resetForm);
+
+  $("tb-cheques").addEventListener("click", ev=>{
+    const btn=ev.target.closest("button[data-act]"); if(!btn) return;
+    const c=state.cheques.find(x=>x.id===btn.dataset.id); if(!c) return;
+    if(btn.dataset.act==="del"){
+      if(!confirm("حذف شيك "+c.no+" نهائيًا من هذا السجل التجريبي؟")) return;
+      state.cheques=state.cheques.filter(x=>x.id!==c.id);
+      saveState(); render(); ioMsg("تم حذف الشيك "+c.no);
+    } else if(btn.dataset.act==="advance"){
+      const next=NEXT_STATUS[c.status]; if(!next) return;
+      c.status=next; c.statusDate=$("f-asof").value || SEED.asOf;
+      saveState(); render();
+      ioMsg("شيك "+c.no+" أصبح: "+statusLabel(c)+" بتاريخ "+c.statusDate+" ✓");
+    } else if(btn.dataset.act==="edit"){
+      editingId=c.id; warnConfirmedFor="";
+      $("in-type").value=c.type; fillStatusOptions(c.type,c.status);
+      $("in-no").value=c.no; $("in-bank").value=c.bank; $("in-party").value=c.party;
+      $("in-issue").value=c.issue; $("in-due").value=c.due; $("in-amount").value=c.amount;
+      $("in-invoice").value=c.invoice; $("in-statusdate").value=c.statusDate||"";
+      $("in-note").value=c.note||""; $("in-replacement").value=c.replacement||"";
+      $("form-title").textContent="تعديل شيك "+c.no;
+      $("btn-cancel-edit").hidden=false;
+      $("form-card").scrollIntoView({behavior:"smooth",block:"start"});
+    }
+  });
+
+  $("btn-export").addEventListener("click", ()=>{
+    const blob=new Blob(["\uFEFF"+toCsv(state.cheques)],{type:"text/csv;charset=utf-8"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="cheque-register.csv"; a.click();
+    URL.revokeObjectURL(a.href);
+    ioMsg("تم تصدير "+state.cheques.length+" شيكًا إلى CSV ✓");
+  });
+  $("btn-import").addEventListener("click", ()=>$("file-import").click());
+  $("file-import").addEventListener("change", ev=>{
+    const file=ev.target.files[0]; if(!file) return;
+    file.text().then(text=>{
+      try{
+        const rows=parseCsv(text);
+        const bad=rows.filter(r=>validateCheque(r,[],r.id).errors.length);
+        if(!rows.length) throw new Error("الملف فارغ");
+        if(bad.length) throw new Error(bad.length+" صف غير صالح (نوع/حالة/مبلغ/تواريخ) — لم يتم الاستيراد");
+        state.cheques=rows; saveState(); resetForm(); render();
+        ioMsg("تم استيراد "+rows.length+" شيكًا من CSV ✓");
+      }catch(err){ ioMsg("فشل الاستيراد: "+err.message,"err"); }
+      ev.target.value="";
+    });
+  });
+  $("btn-print").addEventListener("click", ()=>window.print());
+  $("btn-reset").addEventListener("click", ()=>{
+    if(!confirm("استعادة بيانات SAMPLE الأصلية؟ ستفقد تعديلاتك الحالية.")) return;
+    state=JSON.parse(JSON.stringify(SEED)); $("f-asof").value=state.asOf;
+    saveState(); resetForm(); render(); ioMsg("تمت استعادة بيانات SAMPLE ✓");
+  });
+  $("btn-clear").addEventListener("click", ()=>{
+    if(!confirm("مسح كل الشيكات من هذا السجل التجريبي؟")) return;
+    state.cheques=[]; saveState(); resetForm(); render(); ioMsg("تم مسح كل البيانات.");
+  });
+
+  render();
+}
+if(typeof document!=="undefined") document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>

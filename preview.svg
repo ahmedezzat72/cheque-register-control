@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Cheque Register and Post-Dated Cheque Control — SAMPLE illustration, not a screenshot">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fdf8ea"/><stop offset=".55" stop-color="#f4ecd9"/>
+      <stop offset="1" stop-color="#eadfc4"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#14555a"/><stop offset="1" stop-color="#1f7a72"/>
+    </linearGradient>
+    <pattern id="guilloche" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="18" height="18" fill="none"/>
+      <path d="M0 9 Q4.5 0 9 9 T18 9" fill="none" stroke="#14555a" stroke-opacity=".07" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#0d3b3e"/>
+  <rect x="36" y="36" width="1128" height="558" rx="22" fill="url(#paper)"/>
+  <rect x="36" y="36" width="1128" height="558" rx="22" fill="url(#guilloche)"/>
+  <rect x="52" y="52" width="1096" height="526" rx="16" fill="none" stroke="#b98a2f" stroke-width="1.6" stroke-dasharray="7 6"/>
+  <text x="600" y="470" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="120"
+        font-weight="900" letter-spacing="14" fill="#14555a" fill-opacity=".06" transform="rotate(-7 600 470)">SAMPLE</text>
+
+  <rect x="884" y="76" width="232" height="42" rx="21" fill="url(#teal)"/>
+  <text x="1000" y="104" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif"
+        font-size="19" font-weight="700" fill="#ffffff">SAMPLE — بيانات خيالية</text>
+  <text x="84" y="104" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700"
+        fill="#14555a">SAMPLE illustration — not a screenshot</text>
+
+  <text x="1116" y="176" text-anchor="end" font-family="Segoe UI, Tahoma, Arial, sans-serif"
+        font-size="50" font-weight="800" fill="#0d3b3e">سجل الشيكات والشيكات الآجلة</text>
+  <text x="1116" y="218" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="23"
+        fill="#14555a">Cheque Register &amp; Post-Dated Cheque Control — Received · Issued · Bounced · Endorsed</text>
+  <line x1="470" y1="244" x2="1116" y2="244" stroke="#b98a2f" stroke-width="2.4"/>
+  <text x="1116" y="238" text-anchor="end" font-family="Segoe UI, Tahoma, Arial, sans-serif"
+        font-size="19" fill="#68766e">ادفعوا بموجب هذا السجل…</text>
+
+  <!-- KPI cards (SAMPLE seed values as of 2026-12-26) -->
+  <g font-family="Segoe UI, Tahoma, Arial, sans-serif">
+    <rect x="884" y="272" width="232" height="112" rx="16" fill="#fffdf6" stroke="#ddd3ba"/>
+    <rect x="884" y="272" width="232" height="8" rx="4" fill="#b98a2f"/>
+    <text x="1092" y="310" text-anchor="end" font-size="18" font-weight="700" fill="#68766e">واردة قائمة</text>
+    <text x="1092" y="356" text-anchor="end" font-size="33" font-weight="800" fill="#0d3b3e">507,250 ج.م</text>
+
+    <rect x="628" y="272" width="232" height="112" rx="16" fill="#fffdf6" stroke="#ddd3ba"/>
+    <rect x="628" y="272" width="232" height="8" rx="4" fill="#1f7a72"/>
+    <text x="836" y="310" text-anchor="end" font-size="18" font-weight="700" fill="#68766e">صادرة قائمة</text>
+    <text x="836" y="356" text-anchor="end" font-size="33" font-weight="800" fill="#0d3b3e">208,250 ج.م</text>
+
+    <rect x="372" y="272" width="232" height="112" rx="16" fill="#fffdf6" stroke="#ddd3ba"/>
+    <rect x="372" y="272" width="232" height="8" rx="4" fill="#b3261e"/>
+    <text x="580" y="310" text-anchor="end" font-size="18" font-weight="700" fill="#68766e">مرتجعة (3 شيكات)</text>
+    <text x="580" y="356" text-anchor="end" font-size="33" font-weight="800" fill="#0d3b3e">94,200 ج.م</text>
+
+    <rect x="84" y="272" width="264" height="112" rx="16" fill="#fffdf6" stroke="#ddd3ba"/>
+    <rect x="84" y="272" width="264" height="8" rx="4" fill="#b98a2f"/>
+    <text x="324" y="310" text-anchor="end" font-size="18" font-weight="700" fill="#68766e">صافي مركز الشيكات</text>
+    <text x="324" y="356" text-anchor="end" font-size="33" font-weight="800" fill="#0d3b3e">299,000 ج.م</text>
+  </g>
+
+  <!-- Maturity bars (SAMPLE outstanding, as of 2026-12-26) -->
+  <g font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="18">
+    <text x="1116" y="432" text-anchor="end" font-size="21" font-weight="800" fill="#0d3b3e">تقويم الاستحقاق — وارد قائم</text>
+    <text x="1116" y="466" text-anchor="end" fill="#3d4a44">هذا الأسبوع</text>
+    <rect x="470" y="446" width="420" height="19" rx="9" fill="#14555a" fill-opacity=".12"/>
+    <rect x="470" y="446" width="420" height="19" rx="9" fill="url(#teal)"/>
+    <text x="452" y="462" text-anchor="end" font-weight="800" fill="#0d3b3e">120,050</text>
+
+    <text x="1116" y="502" text-anchor="end" fill="#3d4a44">الأسبوع الثاني</text>
+    <rect x="470" y="482" width="420" height="19" rx="9" fill="#14555a" fill-opacity=".12"/>
+    <rect x="510" y="482" width="380" height="19" rx="9" fill="#1f7a72"/>
+    <text x="452" y="498" text-anchor="end" font-weight="800" fill="#0d3b3e">108,500</text>
+
+    <text x="1116" y="538" text-anchor="end" fill="#3d4a44">متأخرة الاستحقاق</text>
+    <rect x="470" y="518" width="420" height="19" rx="9" fill="#14555a" fill-opacity=".12"/>
+    <rect x="664" y="518" width="226" height="19" rx="9" fill="#b3261e"/>
+    <text x="452" y="534" text-anchor="end" font-weight="800" fill="#0d3b3e">64,500</text>
+  </g>
+
+  <text x="84" y="574" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="19" fill="#68766e">أحمد عزت أحمد — محاسب، القاهرة وعن بُعد · ahmedezzat72.github.io</text>
+  <text x="1116" y="574" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="17"
+        fill="#14555a">Web + Excel · Arabic RTL · Zero-difference checks ✓</text>
+</svg>

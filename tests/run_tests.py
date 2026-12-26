@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""Tests for the cheque register & post-dated cheque control suite (SAMPLE).
+
+Verifies: seed KPIs reconcile across web/Excel/CSV/preview/README, pure JS
+logic executed via node (when available), CSV round-trip, workbook sheets /
+formulas / validations / RTL / print setup, LibreOffice recalc of the
+zero-difference checks (when available), responsive + no-CDN web markers,
+and a forbidden-claims scan.
+"""
+import csv
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections import defaultdict
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FAILURES = []
+CHECKS = 0
+NOTES = []
+
+
+def check(name, cond, detail=""):
+    global CHECKS
+    CHECKS += 1
+    if cond:
+        print(f"  ok  {name}")
+    else:
+        FAILURES.append(name)
+        print(f"FAIL  {name} {detail}")
+
+
+# Expected SAMPLE seed KPIs as of 2026-12-26
+EXP = dict(recv_out=507250, recv_out_n=11, iss_out=208250, iss_out_n=6,
+           net=299000, due_week=120050, due_week_n=4,
+           overdue_not_dep=36500, overdue_not_dep_n=1,
+           stale=121500, stale_n=2,
+           bounced=94200, bounced_n=3, bounced_r=80000, bounced_i=14200,
+           iss_due30=157150, iss_due30_n=4,
+           cleared_r=210000, endorsed=19500, cancelled_r=24900,
+           cleared_i=175000, cancelled_i=11900,
+           total_r=841650, total_i=409350, n_r=18, n_i=12)
+AS_OF = date(2026, 12, 26)
+OUT = {"received": {"received", "deposited"}, "issued": {"issued", "presented"}}
+
+# ---------------------------------------------------------------- files exist
+for f in ["index.html", "README.md", "preview.svg", "sample-data.csv",
+          "build_workbook.py", "cheque-register-control.xlsx"]:
+    check(f"exists {f}", (ROOT / f).is_file())
+
+html = (ROOT / "index.html").read_text(encoding="utf-8")
+readme = (ROOT / "README.md").read_text(encoding="utf-8")
+preview = (ROOT / "preview.svg").read_text(encoding="utf-8")
+builder = (ROOT / "build_workbook.py").read_text(encoding="utf-8")
+
+# ------------------------------------------------------------------ web seed
+m = re.search(r"const SEED = (\{.*?\});\nconst KEY", html, re.S)
+check("web SEED JSON found", bool(m))
+seed = json.loads(m.group(1)) if m else {"cheques": []}
+cheques = seed["cheques"]
+check("web as-of", seed.get("asOf") == "2026-12-26")
+check("web counts", len([c for c in cheques if c["type"] == "received"]) == EXP["n_r"]
+      and len([c for c in cheques if c["type"] == "issued"]) == EXP["n_i"])
+
+
+def total(rows):
+    return sum(c["amount"] for c in rows)
+
+
+def outstanding(kind):
+    return [c for c in cheques if c["type"] == kind and c["status"] in OUT[kind]]
+
+
+def d(s):
+    return date.fromisoformat(s)
+
+
+check("received outstanding", total(outstanding("received")) == EXP["recv_out"]
+      and len(outstanding("received")) == EXP["recv_out_n"])
+check("issued outstanding", total(outstanding("issued")) == EXP["iss_out"]
+      and len(outstanding("issued")) == EXP["iss_out_n"])
+check("net cheque position",
+      total(outstanding("received")) - total(outstanding("issued")) == EXP["net"])
+due_week = [c for c in outstanding("received") if 0 <= (d(c["due"]) - AS_OF).days <= 7]
+check("due this week", total(due_week) == EXP["due_week"] and len(due_week) == EXP["due_week_n"])
+overdue = [c for c in cheques if c["type"] == "received" and c["status"] == "received"
+           and d(c["due"]) < AS_OF]
+check("overdue not deposited", total(overdue) == EXP["overdue_not_dep"]
+      and len(overdue) == EXP["overdue_not_dep_n"])
+stale = [c for c in cheques if c["type"] == "received" and c["status"] == "received"
+         and (AS_OF - d(c["issue"])).days > 30]
+check("stale undeposited >30d", total(stale) == EXP["stale"] and len(stale) == EXP["stale_n"])
+bounced = [c for c in cheques if c["status"] == "bounced"]
+check("bounced count+value", total(bounced) == EXP["bounced"] and len(bounced) == EXP["bounced_n"]
+      and total([c for c in bounced if c["type"] == "received"]) == EXP["bounced_r"]
+      and total([c for c in bounced if c["type"] == "issued"]) == EXP["bounced_i"])
+iss30 = [c for c in outstanding("issued") if 0 <= (d(c["due"]) - AS_OF).days <= 30]
+check("issued due next 30d", total(iss30) == EXP["iss_due30"] and len(iss30) == EXP["iss_due30_n"])
+
+# lifecycle coverage + zero-difference identities (python re-implementation)
+for kind, statuses, exp_total in [
+        ("received", ["received", "deposited", "cleared", "bounced", "endorsed", "cancelled"],
+         EXP["total_r"]),
+        ("issued", ["issued", "presented", "cleared", "bounced", "cancelled"], EXP["total_i"])]:
+    by_status = {s: total([c for c in cheques if c["type"] == kind and c["status"] == s])
+                 for s in statuses}
+    check(f"{kind} all lifecycle statuses present",
+          all(any(c["type"] == kind and c["status"] == s for c in cheques) for s in statuses))
+    check(f"{kind} zero-diff: sum by status = register total",
+          sum(by_status.values()) == exp_total
+          and total([c for c in cheques if c["type"] == kind]) == exp_total)
+check("received cleared/endorsed/cancelled split",
+      total([c for c in cheques if c["type"] == "received" and c["status"] == "cleared"]) == EXP["cleared_r"]
+      and total([c for c in cheques if c["status"] == "endorsed"]) == EXP["endorsed"]
+      and total([c for c in cheques if c["type"] == "received" and c["status"] == "cancelled"]) == EXP["cancelled_r"])
+check("issued cleared/cancelled split",
+      total([c for c in cheques if c["type"] == "issued" and c["status"] == "cleared"]) == EXP["cleared_i"]
+      and total([c for c in cheques if c["type"] == "issued" and c["status"] == "cancelled"]) == EXP["cancelled_i"])
+check("no duplicate cheque no+bank within a register",
+      len({(c["type"], c["no"], c["bank"]) for c in cheques}) == len(cheques))
+check("all amounts > 0 and due >= issue in seed",
+      all(c["amount"] > 0 and d(c["due"]) >= d(c["issue"]) for c in cheques))
+check("bounced replacement link pair exists",
+      any(c["status"] == "bounced" and c["replacement"] for c in cheques)
+      and any(c["note"].startswith("بديل عن الشيك المرتجع") for c in cheques))
+check("every cheque has status date stamp", all(c["statusDate"] for c in cheques))
+
+# maturity buckets reconcile to outstanding (python)
+buckets = defaultdict(float)
+for c in cheques:
+    if c["status"] in OUT[c["type"]]:
+        dd = (d(c["due"]) - AS_OF).days
+        key = ("overdue" if dd < 0 else "w1" if dd <= 7 else "w2" if dd <= 14
+               else "w3" if dd <= 21 else "w4" if dd <= 30 else "later")
+        buckets[(c["type"], key)] += c["amount"]
+check("maturity buckets sum to outstanding (zero-diff)",
+      sum(v for (t, _), v in buckets.items() if t == "received") == EXP["recv_out"]
+      and sum(v for (t, _), v in buckets.items() if t == "issued") == EXP["iss_out"]
+      and buckets[("received", "overdue")] == 64500
+      and buckets[("received", "w1")] == EXP["due_week"])
+
+# ------------------------------------------------------------ web requirements
+for token, label in [
+    ('lang="ar" dir="rtl"', "Arabic RTL"),
+    ("viewport-fit=cover", "viewport-fit"),
+    ("env(safe-area-inset-top)", "safe-area"),
+    ("overflow-x:auto", "tables scroll in wrapper"),
+    ("overflow-x:hidden", "no horizontal page overflow"),
+    ("min-height:44px", "touch targets >=44px"),
+    ("font-size:16px", "input font 16px"),
+    ("@media (max-width:1024px)", "breakpoint 1024"),
+    ("@media (max-width:820px)", "breakpoint 820"),
+    ("@media (max-width:768px)", "breakpoint 768"),
+    ("@media (max-width:560px)", "breakpoint 560"),
+    ("@media (max-width:390px)", "breakpoint 390"),
+    ("@media (max-width:340px)", "breakpoint 340"),
+    ("@media print", "print view"),
+    ("localStorage", "localStorage persistence"),
+    ("SAMPLE", "SAMPLE labelling"),
+    ("https://ahmedezzat72.github.io/", "portfolio link"),
+    ("https://github.com/ahmedezzat72", "GitHub link"),
+    ("أحمد عزت أحمد", "author name"),
+    ("مظهّر للغير", "endorsement status"),
+    ("مرتجع", "bounced status"),
+    ("رابط شيك بديل", "replacement link field"),
+    ("المبلغ يجب أن يكون أكبر من صفر", "amount>0 validation"),
+    ("تاريخ الاستحقاق قبل تاريخ الإصدار", "due<issue warning"),
+    ("نفس الرقم على نفس البنك", "duplicate cheque warning"),
+    ("تقديم الحالة", "status transition"),
+    ("قائمة الانتباه", "attention list"),
+    ("تقويم الاستحقاق", "maturity calendar"),
+    ("فحوص صفرية", "zero-difference panel"),
+]:
+    check(f"web: {label}", token in html)
+check("web: no external CDN / scripts / stylesheets",
+      not re.search(r'<script[^>]+src=|<link[^>]+href="http|cdn\.', html, re.I))
+check("web: zoom not disabled",
+      "user-scalable=no" not in html and "maximum-scale" not in html)
+check("web: honest scope (not banking/legal advice)",
+      "ليست بيانات شيكات أو بنوك حقيقية" in html and "مشورة مصرفية أو قانونية" in html)
+
+# --------------------------------------------------------------- pure JS logic
+pure = re.search(r"/\*PURE-START\*/(.*?)/\*PURE-END\*/", html, re.S)
+check("pure JS section found", bool(pure))
+node = shutil.which("node")
+if node and pure:
+    script = pure.group(1) + f"""
+const SEED = {json.dumps(seed, ensure_ascii=False)};
+const k = computeKpis(SEED.cheques, SEED.asOf);
+const checks = zeroChecks(SEED.cheques);
+const buckets = maturityBuckets(SEED.cheques, SEED.asOf);
+const attn = attentionList(SEED.cheques, SEED.asOf);
+const csv = toCsv(SEED.cheques);
+const back = parseCsv(csv);
+const roundTrip = back.length === SEED.cheques.length &&
+  back.every((r,i)=> r.no===SEED.cheques[i].no && r.amount===SEED.cheques[i].amount &&
+                     r.status===SEED.cheques[i].status && r.type===SEED.cheques[i].type);
+const quoted = parseCsv(toCsv([{{id:"X",type:"received",no:"1",bank:"بنك, تجريبي",
+  party:'شركة "النور"',issue:"2026-12-01",due:"2026-12-31",amount:100,
+  invoice:"INV-1",status:"received",statusDate:"2026-12-01",note:"a,b",replacement:""}}]));
+const bad = validateCheque({{type:"received",no:"884120",bank:"بنك الواحة",party:"س",
+  issue:"2026-12-10",due:"2026-12-01",amount:0,status:"received"}}, SEED.cheques, null);
+console.log(JSON.stringify({{k, diffs:checks.map(c=>c.diff),
+  bucketRecv:buckets.reduce((t,b)=>t+b.received,0),
+  bucketIss:buckets.reduce((t,b)=>t+b.issued,0),
+  attnHot:attn.filter(a=>a.level==="hot").length, attnTotal:attn.length,
+  roundTrip, quotedBank:quoted[0].bank, quotedParty:quoted[0].party,
+  badErrors:bad.errors.length, badWarnings:bad.warnings.length}}));
+"""
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
+        fh.write(script)
+        js_path = fh.name
+    out = subprocess.run([node, js_path], capture_output=True, text=True, timeout=60)
+    check("node runs pure JS logic", out.returncode == 0, out.stderr[:300])
+    if out.returncode == 0:
+        res = json.loads(out.stdout.strip().splitlines()[-1])
+        k = res["k"]
+        check("JS KPIs match expected totals",
+              k["recvOutstanding"] == EXP["recv_out"] and k["issOutstanding"] == EXP["iss_out"]
+              and k["netPosition"] == EXP["net"] and k["dueThisWeek"] == EXP["due_week"]
+              and k["overdueNotDeposited"] == EXP["overdue_not_dep"]
+              and k["bouncedValue"] == EXP["bounced"] and k["bouncedN"] == EXP["bounced_n"]
+              and k["issuedDue30"] == EXP["iss_due30"] and k["staleValue"] == EXP["stale"])
+        check("JS zero-check diffs all 0.00", all(abs(x) < 0.005 for x in res["diffs"]),
+              str(res["diffs"]))
+        check("JS maturity buckets reconcile",
+              res["bucketRecv"] == EXP["recv_out"] and res["bucketIss"] == EXP["iss_out"])
+        check("JS attention list has hot items (bounced+overdue)",
+              res["attnHot"] >= 4 and res["attnTotal"] > res["attnHot"], str(res))
+        check("JS CSV round-trip", res["roundTrip"] is True)
+        check("JS CSV quoted commas/quotes survive",
+              res["quotedBank"] == "بنك, تجريبي" and res["quotedParty"] == 'شركة "النور"')
+        check("JS validation: amount error + due/duplicate warnings",
+              res["badErrors"] >= 1 and res["badWarnings"] == 2, str(res))
+    # full-script syntax check
+    full = re.search(r"<script>(.*?)</script>", html, re.S)
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
+        fh.write(full.group(1))
+        full_path = fh.name
+    out = subprocess.run([node, "--check", full_path], capture_output=True, text=True, timeout=60)
+    check("node --check full inline script", out.returncode == 0, out.stderr[:300])
+else:
+    NOTES.append("node not available: JS logic checked via python re-implementation only")
+    print("  note node unavailable — JS execution checks skipped")
+
+# ---------------------------------------------------------------------- CSV
+with open(ROOT / "sample-data.csv", encoding="utf-8") as fh:
+    rows = list(csv.DictReader(fh))
+check("CSV header columns",
+      list(rows[0].keys()) == ["id", "type", "cheque_no", "bank", "party", "issue_date",
+                               "due_date", "amount_egp", "invoice_ref", "status",
+                               "status_date", "follow_up_note", "replacement_link"])
+check("CSV row count = web seed", len(rows) == len(cheques))
+csv_by_id = {r["id"]: r for r in rows}
+check("CSV matches web seed row by row",
+      all(csv_by_id[c["id"]]["cheque_no"] == c["no"]
+          and float(csv_by_id[c["id"]]["amount_egp"]) == c["amount"]
+          and csv_by_id[c["id"]]["status"] == c["status"]
+          and csv_by_id[c["id"]]["type"] == c["type"]
+          and csv_by_id[c["id"]]["due_date"] == c["due"] for c in cheques))
+check("CSV outstanding totals match",
+      sum(float(r["amount_egp"]) for r in rows
+          if r["type"] == "received" and r["status"] in OUT["received"]) == EXP["recv_out"]
+      and sum(float(r["amount_egp"]) for r in rows
+              if r["type"] == "issued" and r["status"] in OUT["issued"]) == EXP["iss_out"])
+
+# ------------------------------------------------------------------ workbook
+from openpyxl import load_workbook
+
+wb = load_workbook(ROOT / "cheque-register-control.xlsx")
+expected_sheets = ["شرح", "إعدادات", "سجل الشيكات الواردة", "سجل الشيكات الصادرة",
+                   "تقويم الاستحقاق", "لوحة المتابعة", "فحوصات"]
+check("workbook 7 sheets in order", wb.sheetnames == expected_sheets, str(wb.sheetnames))
+check("workbook no external links", not getattr(wb, "_external_links", []))
+for name in expected_sheets:
+    ws = wb[name]
+    check(f"sheet RTL + print setup: {name}",
+          ws.sheet_view.rightToLeft is True
+          and str(ws.page_setup.paperSize) == str(ws.PAPERSIZE_A4)
+          and ws.page_setup.fitToWidth == 1 and bool(ws.print_area))
+for name in ["سجل الشيكات الواردة", "سجل الشيكات الصادرة", "تقويم الاستحقاق",
+             "لوحة المتابعة", "فحوصات"]:
+    check(f"freeze panes: {name}", wb[name].freeze_panes == "A4")
+
+dash = wb["لوحة المتابعة"]
+dash_formulas = [str(dash.cell(r, 2).value or "") for r in range(4, 19)]
+check("dashboard KPIs are formulas (not static)",
+      all(f.startswith("=") for f in dash_formulas), str(dash_formulas))
+check("dashboard uses SUMIFS/COUNTIFS",
+      sum("SUMIFS" in f for f in dash_formulas) >= 8
+      and any("COUNTIFS" in str(dash.cell(r, 3).value or "") for r in range(4, 19)))
+checks_ws = wb["فحوصات"]
+check_formulas = [str(checks_ws.cell(r, 2).value or "") for r in range(4, 14)]
+check("10 zero-check formulas present",
+      len(check_formulas) == 10 and all(f.startswith("=") for f in check_formulas))
+cal = wb["تقويم الاستحقاق"]
+check("maturity calendar formulas present",
+      all(str(cal.cell(r, 2).value or "").startswith("=") for r in range(4, 11))
+      and "SUMIFS" in str(cal.cell(4, 2).value))
+for name, seed_n in [("سجل الشيكات الواردة", EXP["n_r"]), ("سجل الشيكات الصادرة", EXP["n_i"])]:
+    ws = wb[name]
+    ids = [ws.cell(r, 1).value for r in range(4, 64) if ws.cell(r, 1).value]
+    check(f"{name}: seed rows", len(ids) == seed_n, str(len(ids)))
+    check(f"{name}: helper formulas in seed+spare rows",
+          all(str(ws.cell(r, 13).value or "").startswith("=") for r in range(4, 64))
+          and all(str(ws.cell(r, 15).value or "").startswith("=") for r in range(4, 64)))
+    dvs = list(ws.data_validations.dataValidation)
+    check(f"{name}: status/bank/amount validations", len(dvs) >= 3,
+          str([(dv.type, dv.formula1) for dv in dvs]))
+    yellow = str(ws.cell(4, 1).fill.fgColor.rgb or "")
+    blue = str(ws.cell(4, 13).fill.fgColor.rgb or "")
+    check(f"{name}: yellow inputs / blue formulas",
+          yellow.endswith("FFF2CC") and blue.endswith("DDEBF7"), f"{yellow} {blue}")
+settings = wb["إعدادات"]
+check("settings as-of + thresholds",
+      str(settings["B4"].value)[:10] == "2026-12-26"
+      and settings["B5"].value == 30 and settings["B6"].value == 7
+      and settings["B7"].value == 30)
+check("builder has no macros/external-link code",
+      "vba" not in builder.lower() and "http" not in builder.split("المؤلف")[0][-2000:])
+
+# LibreOffice recalc: zero-check cells must evaluate to 0, KPIs to seed totals
+soffice = shutil.which("soffice") or shutil.which("libreoffice")
+if soffice:
+    with tempfile.TemporaryDirectory() as tmp:
+        proc = subprocess.run(
+            [soffice, "--headless", "--calc", "--convert-to", "xlsx",
+             "--outdir", tmp, str(ROOT / "cheque-register-control.xlsx")],
+            capture_output=True, text=True, timeout=180)
+        converted = Path(tmp) / "cheque-register-control.xlsx"
+        check("LibreOffice recalc conversion", proc.returncode == 0 and converted.is_file(),
+              proc.stderr[:300])
+        if converted.is_file():
+            rwb = load_workbook(converted, data_only=True)
+            rdash = rwb["لوحة المتابعة"]
+            got = [rdash.cell(r, 2).value for r in range(4, 19)]
+            exp_dash = [EXP["recv_out"], EXP["iss_out"], EXP["net"], EXP["due_week"],
+                        EXP["overdue_not_dep"], EXP["stale"], EXP["bounced_r"],
+                        EXP["bounced_i"], EXP["bounced"], EXP["iss_due30"],
+                        EXP["cleared_r"], EXP["endorsed"], EXP["cleared_i"],
+                        EXP["total_r"], EXP["total_i"]]
+            check("LibreOffice dashboard values = seed totals",
+                  all(g is not None and abs(g - e) < 0.01 for g, e in zip(got, exp_dash)),
+                  str(got))
+            rchecks = rwb["فحوصات"]
+            diffs = [rchecks.cell(r, 2).value for r in range(4, 14)]
+            check("LibreOffice zero-check cells all = 0",
+                  all(v is not None and abs(v) < 0.005 for v in diffs), str(diffs))
+            rcal = rwb["تقويم الاستحقاق"]
+            check("LibreOffice maturity totals reconcile",
+                  abs((rcal["B10"].value or -1) - EXP["recv_out"]) < 0.01
+                  and abs((rcal["D10"].value or -1) - EXP["iss_out"]) < 0.01
+                  and abs(rcal["B12"].value or 0) < 0.005
+                  and abs(rcal["B13"].value or 0) < 0.005)
+else:
+    NOTES.append("LibreOffice not available: workbook recalc skipped")
+    print("  note LibreOffice unavailable — recalc checks skipped")
+
+# ------------------------------------------------------- preview/README/scope
+check("preview labelled illustration, not screenshot",
+      "SAMPLE illustration — not a screenshot" in preview)
+for token in ["507,250", "208,250", "94,200", "299,000", "120,050", "64,500"]:
+    check(f"preview shows {token}", token in preview)
+for token in ["507,250", "208,250", "299,000", "120,050", "36,500", "94,200",
+              "157,150", "publishing pending", "cheque-register-control",
+              "https://ahmedezzat72.github.io/", "https://github.com/ahmedezzat72",
+              "أحمد عزت أحمد", "python3 tests/run_tests.py", "build_workbook.py"]:
+    check(f"README contains {token}", token in readme)
+check("README does not claim a live demo URL",
+      "ahmedezzat72.github.io/cheque-register-control" not in readme
+      and "ahmedezzat72.github.io/cheque-register-control" not in html)
+
+# ---------------------------------------------------------- forbidden claims
+# word-boundary patterns so "Post-Dated"/"position" and «المرتبطة» are not
+# false positives for POS / مرتب
+forbidden = [r"\bPOS\b", r"\bOdoo\b", r"\bSAP\b", r"\bQuickBooks\b",
+             r"\bXero\b", r"Power ?BI", r"\bIFRS\b", r"\bsalary\b",
+             r"(?<![\u0600-\u06FF])راتب(?![\u0600-\u06FF])",
+             r"(?<![\u0600-\u06FF])مرتب(?![\u0600-\u06FF])",
+             r"\bShebin\b", "شبين", r"tax expert", "خبير ضرائب",
+             r"full month-end", "إقفال شهري كامل"]
+blob = html + readme + preview
+hits = [w for w in forbidden if re.search(w, blob, re.I)]
+check("no forbidden claims (tools/salary/location/tax/close)", not hits, str(hits))
+
+print()
+for note in NOTES:
+    print(f"NOTE: {note}")
+print(f"{CHECKS - len(FAILURES)}/{CHECKS} checks passed")
+if FAILURES:
+    print("FAILED:", ", ".join(FAILURES))
+    sys.exit(1)
+print("ALL TESTS PASSED")

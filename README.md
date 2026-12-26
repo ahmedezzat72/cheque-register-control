@@ -2,12 +2,14 @@
 
 ![Preview — SAMPLE illustration, not a screenshot](preview.svg)
 
-> **Description:** Arabic RTL cheque-register suite (web + Excel): received
-> and issued post-dated cheques through their full lifecycle — received,
-> deposited, cleared, bounced with follow-up and replacement link, endorsed
-> over, cancelled; issued, presented, cleared — with a weekly maturity
-> calendar, attention list, net cheque position, CSV import/export and live
-> zero-difference checks. Fictional SAMPLE data only.
+> **Description:** Arabic RTL real-use cheque-register suite (web + Excel):
+> received and issued post-dated cheques through their full lifecycle —
+> received, deposited, cleared, bounced with follow-up and replacement link,
+> endorsed over, cancelled; issued, presented, cleared — with a weekly
+> maturity calendar, attention list, net cheque position, Excel/CSV
+> import with preview, formatted Excel export, JSON backup/restore, print
+> reports and live zero-difference checks. Starts empty for real data;
+> labelled SAMPLE data is optional.
 >
 > **Topics:** `cheque-register` `post-dated-cheques` `treasury` `cash-control`
 > `arabic` `rtl` `excel` `openpyxl` `accounting` `maturity-calendar`
@@ -15,9 +17,12 @@
 > **Live demo:** https://ahmedezzat72.github.io/cheque-register-control/
 > **Repository:** https://github.com/ahmedezzat72/cheque-register-control
 
-عرض صمّمه محاسب بمساعدة الذكاء الاصطناعي (accountant-designed, AI-assisted demo)
-لأغراض المحفظة والتعلم. كل الأسماء والبنوك وأرقام الشيكات **SAMPLE خيالية** —
-ليست بيانات شيكات أو بنوك أو شركات حقيقية.
+أداة صمّمها محاسب بمساعدة الذكاء الاصطناعي (accountant-designed, AI-assisted).
+**الإصدار 2 — 2026-12-27 (ترقية الاستخدام الحقيقي):** يبدأ التطبيق فارغًا
+لبياناتك الفعلية مع الحفاظ على أي بيانات محفوظة سابقًا في المتصفح، وبيانات
+SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام SAMPLE **خيالية** — ليست بيانات
+شيكات أو بنوك أو شركات حقيقية. بياناتك محلية في متصفحك فقط وغير مضمونة
+الحفظ — نزّل نسخة JSON احتياطية بانتظام.
 
 ## لمن هذا؟
 
@@ -47,14 +52,22 @@
   المرتجع ببديله (والبديل بأصله) في الاتجاهين.
 - **فلاتر حية:** نوع / حالة / بنك / بحث / نطاق تاريخ استحقاق / تاريخ تقييم —
   تحدّث المؤشرات وقائمة الانتباه والتقويم والجدول معًا.
-- **إضافة وتعديل وحذف** مع تحقق: المبلغ أكبر من صفر، وتحذير عند استحقاق
-  قبل الإصدار أو تكرار رقم الشيك على نفس البنك (يُحفظ بعد تأكيد ثانٍ إن كان
-  مقصودًا)، وزر «تقديم الحالة» ينقل الشيك خطوة ويختمها بتاريخ التقييم.
+- **إضافة وتعديل وحذف** مع تحقق صارم: المبلغ أكبر من صفر، رقم الشيك فريد
+  على نفس البنك، الاستحقاق لا يسبق الإصدار، تاريخ الحالة لا يسبق الإصدار،
+  رابط البديل لا يكون نفس الرقم (تحذير إن لم يوجد المرتبط بعد)، وتغيير
+  الحالة عند التعديل انتقال صحيح فقط في دورة الحياة. زر «تقديم الحالة»
+  ينقل الشيك خطوة ويختمها بتاريخ التقييم.
 - **فحوص صفرية حية:** قائم + محصّل + مرتجع + مظهّر + ملغي = إجمالي الوارد،
   وقائم + مصروف + مرتجع + ملغي = إجمالي الصادر، ومجموع كل حالة = إجمالي
   سجلها — الفرق المعروض 0.00 دائمًا عند سلامة البيانات.
-- **أدوات:** تصدير واستيراد CSV بنفس الأعمدة (ذهاب وعودة)، طباعة A4، حفظ
-  تلقائي في المتصفح (localStorage) مع استعادة SAMPLE أو مسح كامل.
+- **استيراد Excel/CSV بمعاينة:** عناوين عربية أو إنجليزية، معاينة قبل
+  التطبيق وأخطاء مرقمة بالصف (الصفوف الخاطئة تُتخطى) وتحذيرات روابط البديل.
+- **تصدير ونسخ احتياطي:** Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/كشوف
+  بنوك وأطراف)، CSV ذهاب وعودة، ونسخة JSON احتياطية مع استعادة مُتحقق منها.
+- **تقارير طباعة:** قائمة الاستحقاقات، تقرير المرتجعة والمتابعة، كشوف
+  البنوك، كشوف الأطراف، وطباعة الصفحة A4.
+- **دليل عربي داخل التطبيق** ومسح كلي بتأكيد مزدوج وكتابة «مسح»، وحفظ
+  تلقائي محلي (localStorage) مع بداية فارغة وSAMPLE اختياري.
 
 ## أرقام SAMPLE عند تاريخ التقييم 2026-12-26
 
@@ -104,13 +117,13 @@
 
 ## النطاق بصدق — ما ليس هذا
 
-- أداة **عرض وتعلم** بمحفظة أعمال، ببيانات SAMPLE خيالية بالكامل: لا شيكات
-  حقيقية، لا أرصدة بنكية، لا بيانات عملاء أو موردين حقيقيين في العرض.
+- سجل متابعة لبياناتك المحلية، وبيانات SAMPLE التجريبية خيالية بالكامل:
+  لا شيكات حقيقية ولا أرصدة بنكية ولا بيانات عملاء أو موردين حقيقيين فيها.
 - ليس نظامًا محاسبيًا متكاملًا ولا بديلًا عن كشف حساب بنكي أو مراجعة محاسب
   مختص لبيانات حقيقية.
 - لا يقدم مشورة مصرفية أو قانونية بشأن الشيكات المرتجعة أو التظهير أو
   المواعيد — لبيانات حقيقية راجع بنكك ومستشارك المختص.
-- الحفظ في المتصفح محلي (localStorage) لهذا العرض فقط؛ لا حسابات ولا مزامنة.
+- الحفظ في المتصفح محلي (localStorage) وغير مضمون؛ لا حسابات ولا مزامنة — النسخة الاحتياطية JSON مسؤوليتك.
 
 ## التوافق
 
@@ -142,11 +155,14 @@ replacement-cheque links. KPIs cover outstanding received/issued, due this
 week, overdue-not-deposited, bounced count and value, issued due in the next
 30 days and net cheque position, plus a weekly maturity calendar, an
 attention list (due soon, bounced, stale undeposited over 30 days), filters
-that update KPIs/table/charts together, validated CRUD, CSV import/export
-round-trip, print view, localStorage persistence with SAMPLE reset, and live
-zero-difference checks. All data is fictional SAMPLE data; it is a
-portfolio/learning demo, not banking or legal advice. Responsive from 320px
-to desktop, no CDN. Live demo: https://ahmedezzat72.github.io/cheque-register-control/
+that update KPIs/table/charts together, strictly validated CRUD with legal
+status transitions, Excel/CSV import with preview and numbered row errors,
+formatted Excel export, JSON backup/restore, print reports (maturities,
+bounced, bank and party statements), an Arabic in-app guide, empty start
+with optional labelled SAMPLE, double-confirmation wipe, and live
+zero-difference checks. Local browser data only and not guaranteed — keep
+JSON backups. Not banking or legal advice. Responsive from 320px to
+desktop, no CDN. Live: https://ahmedezzat72.github.io/cheque-register-control/
 
 ## المؤلف
 

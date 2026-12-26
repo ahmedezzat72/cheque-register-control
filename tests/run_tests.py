@@ -169,7 +169,7 @@ for token, label in [
     ("رابط شيك بديل", "replacement link field"),
     ("المبلغ يجب أن يكون أكبر من صفر", "amount>0 validation"),
     ("تاريخ الاستحقاق قبل تاريخ الإصدار", "due<issue warning"),
-    ("نفس الرقم على نفس البنك", "duplicate cheque warning"),
+    ("فريد على نفس البنك", "unique cheque per bank"),
     ("تقديم الحالة", "status transition"),
     ("قائمة الانتباه", "attention list"),
     ("تقويم الاستحقاق", "maturity calendar"),
@@ -182,6 +182,18 @@ check("web: zoom not disabled",
       "user-scalable=no" not in html and "maximum-scale" not in html)
 check("web: honest scope (not banking/legal advice)",
       "ليست بيانات شيكات أو بنوك حقيقية" in html and "مشورة مصرفية أو قانونية" in html)
+for token, label in [
+    ("يبدأ فارغًا", "empty start"), ("SAMPLE اختياري", "optional labelled SAMPLE"),
+    ("للتأكيد النهائي اكتب: مسح", "wipe double confirmation"),
+    ("معاينة الاستيراد", "import preview"), ("الأخطاء المرقمة", "numbered import errors"),
+    ("تصدير Excel منسق", "formatted Excel export"), ("نسخة احتياطية JSON", "JSON backup"),
+    ("استعادة JSON", "JSON restore"), ("دليل الاستخدام", "Arabic guide"),
+    ("قائمة الاستحقاقات", "maturity print report"), ("تقرير الشيكات المرتجعة", "bounced report"),
+    ("كشوف البنوك", "bank statements"), ("كشوف الأطراف", "party statements"),
+    ("الإصدار 2 — 2026-12-27", "v2 version note"),
+    ("غير مضمونة الحفظ", "local data warning"),
+]:
+    check(f"web v2: {label}", token in html)
 
 # --------------------------------------------------------------- pure JS logic
 pure = re.search(r"/\*PURE-START\*/(.*?)/\*PURE-END\*/", html, re.S)
@@ -204,12 +216,32 @@ const quoted = parseCsv(toCsv([{{id:"X",type:"received",no:"1",bank:"بنك, ت�
   invoice:"INV-1",status:"received",statusDate:"2026-12-01",note:"a,b",replacement:""}}]));
 const bad = validateCheque({{type:"received",no:"884120",bank:"بنك الواحة",party:"س",
   issue:"2026-12-10",due:"2026-12-01",amount:0,status:"received"}}, SEED.cheques, null);
+const arImport = rowsToCheques([
+  ["النوع","رقم الشيك","البنك","الطرف","تاريخ الإصدار","تاريخ الاستحقاق","المبلغ","الحالة","البديل"],
+  ["وارد","111","بنك أ","عميل أ","01/12/2026","31/12/2026","١٠٠٠","مستلم",""],
+  ["صادر","111","بنك أ","مورد أ","2026-12-01","2027-01-15","500","مصدر",""],
+  ["وارد","222","بنك ب","عميل ب","2026-12-10","2026-12-01","700","مستلم",""],
+  ["وارد","333","بنك ب","عميل ج","2026-12-01","2027-02-01","900","مرتجع","444"]]);
+const enImport = rowsToCheques([
+  ["type","cheque_no","bank","party","issue_date","due_date","amount_egp","status"],
+  ["issued","9001","Bank X","Supplier X","2026-12-01","2027-01-10","2500","issued"]]);
+const backup = makeBackup(SEED.cheques, SEED.asOf);
+const restored = validateBackup(JSON.parse(JSON.stringify(backup)));
+const badBackup = validateBackup({{app:"other",cheques:[]}});
+const excelXml = buildExcelXml(SEED.cheques, SEED.asOf);
+const transitions = [canTransition("received","deposited"), canTransition("received","cleared"),
+  canTransition("deposited","bounced"), canTransition("cleared","received"),
+  canTransition("presented","cleared")];
 console.log(JSON.stringify({{k, diffs:checks.map(c=>c.diff),
   bucketRecv:buckets.reduce((t,b)=>t+b.received,0),
   bucketIss:buckets.reduce((t,b)=>t+b.issued,0),
   attnHot:attn.filter(a=>a.level==="hot").length, attnTotal:attn.length,
   roundTrip, quotedBank:quoted[0].bank, quotedParty:quoted[0].party,
-  badErrors:bad.errors.length, badWarnings:bad.warnings.length}}));
+  badErrors:bad.errors.length, badWarnings:bad.warnings.length,
+  arOk:arImport.cheques.length, arErrors:arImport.errors, arWarnings:arImport.warnings.length,
+  enOk:enImport.cheques.length, restoredOk:restored.ok, restoredN:restored.cheques.length,
+  badBackupOk:badBackup.ok, excelSheets:(excelXml.match(/<Worksheet /g)||[]).length,
+  excelHasBounced:excelXml.includes("المرتجعة"), transitions}}));
 """
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
         fh.write(script)
@@ -234,8 +266,21 @@ console.log(JSON.stringify({{k, diffs:checks.map(c=>c.diff),
         check("JS CSV round-trip", res["roundTrip"] is True)
         check("JS CSV quoted commas/quotes survive",
               res["quotedBank"] == "بنك, تجريبي" and res["quotedParty"] == 'شركة "النور"')
-        check("JS validation: amount error + due/duplicate warnings",
-              res["badErrors"] >= 1 and res["badWarnings"] == 2, str(res))
+        check("JS validation: amount+due+duplicate are hard errors",
+              res["badErrors"] >= 3, str(res))
+        check("JS Arabic-header import: 2 valid, duplicate+due rows numbered errors",
+              res["arOk"] == 2 and len(res["arErrors"]) == 2
+              and all(e.startswith("صف ") for e in res["arErrors"]), str(res))
+        check("JS import replacement-link warning kept",
+              res["arWarnings"] == 1, str(res))
+        check("JS English-header import", res["enOk"] == 1, str(res))
+        check("JS JSON backup/restore round-trip + foreign backup rejected",
+              res["restoredOk"] is True and res["restoredN"] == len(cheques)
+              and res["badBackupOk"] is False, str(res))
+        check("JS formatted Excel export 5 sheets incl bounced",
+              res["excelSheets"] == 5 and res["excelHasBounced"] is True, str(res))
+        check("JS status transitions legal/illegal",
+              res["transitions"] == [True, False, True, False, True], str(res))
     # full-script syntax check
     full = re.search(r"<script>(.*?)</script>", html, re.S)
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
@@ -366,13 +411,12 @@ check("preview labelled illustration, not screenshot",
 for token in ["507,250", "208,250", "94,200", "299,000", "120,050", "64,500"]:
     check(f"preview shows {token}", token in preview)
 for token in ["507,250", "208,250", "299,000", "120,050", "36,500", "94,200",
-              "157,150", "publishing pending", "cheque-register-control",
+              "157,150", "الإصدار 2 — 2026-12-27", "cheque-register-control",
               "https://ahmedezzat72.github.io/", "https://github.com/ahmedezzat72",
               "أحمد عزت أحمد", "python3 tests/run_tests.py", "build_workbook.py"]:
     check(f"README contains {token}", token in readme)
-check("README does not claim a live demo URL",
-      "ahmedezzat72.github.io/cheque-register-control" not in readme
-      and "ahmedezzat72.github.io/cheque-register-control" not in html)
+check("README live URL present (published v2)",
+      "https://ahmedezzat72.github.io/cheque-register-control/" in readme)
 
 # ---------------------------------------------------------- forbidden claims
 # word-boundary patterns so "Post-Dated"/"position" and «المرتبطة» are not

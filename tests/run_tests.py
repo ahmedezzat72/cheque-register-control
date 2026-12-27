@@ -190,7 +190,9 @@ for token, label in [
     ("استعادة JSON", "JSON restore"), ("دليل الاستخدام", "Arabic guide"),
     ("قائمة الاستحقاقات", "maturity print report"), ("تقرير الشيكات المرتجعة", "bounced report"),
     ("كشوف البنوك", "bank statements"), ("كشوف الأطراف", "party statements"),
-    ("الإصدار 2 — 2026-12-27", "v2 version note"),
+    ("الإصدار 3 — 2026-12-27", "v3 version note"),
+    ("وسيط المقاصة", "clearing suspense"), ("غير مخصص", "unallocated"),
+    ("سلسلة التظهير", "endorsement chain"), ("سلسلة استبدال", "replacement chain"),
     ("غير مضمونة الحفظ", "local data warning"),
 ]:
     check(f"web v2: {label}", token in html)
@@ -232,7 +234,10 @@ const excelXml = buildExcelXml(SEED.cheques, SEED.asOf);
 const transitions = [canTransition("received","deposited"), canTransition("received","cleared"),
   canTransition("deposited","bounced"), canTransition("cleared","received"),
   canTransition("presented","cleared")];
-console.log(JSON.stringify({{k, diffs:checks.map(c=>c.diff),
+const v3=v3Summary(SEED.cheques,SEED.asOf);
+const overAlloc=validateCheque({{...SEED.cheques[0],id:"X2",no:"999999",allocation:"INV:999999"}},SEED.cheques,null);
+const endo2=parseEndorsements("أ|توكيلي|2026-12-01|بدون ضمان;ب|تأميني|2026-12-02|مع ضمان");
+console.log(JSON.stringify({{k,v3clearR:v3.clearing.received,v3clearI:v3.clearing.issued,v3alloc:v3.allocated,v3unalloc:v3.unallocated,v3chains:v3.chains.map(c=>[c.original.no,c.covered,c.uncovered]),overAllocErr:overAlloc.errors.length,endo2:endo2.entries.map(e=>e.type), diffs:checks.map(c=>c.diff),
   bucketRecv:buckets.reduce((t,b)=>t+b.received,0),
   bucketIss:buckets.reduce((t,b)=>t+b.issued,0),
   attnHot:attn.filter(a=>a.level==="hot").length, attnTotal:attn.length,
@@ -277,8 +282,12 @@ console.log(JSON.stringify({{k, diffs:checks.map(c=>c.diff),
         check("JS JSON backup/restore round-trip + foreign backup rejected",
               res["restoredOk"] is True and res["restoredN"] == len(cheques)
               and res["badBackupOk"] is False, str(res))
-        check("JS formatted Excel export 5 sheets incl bounced",
-              res["excelSheets"] == 5 and res["excelHasBounced"] is True, str(res))
+        check("JS formatted Excel export 6 sheets incl bounced",
+              res["excelSheets"] == 6 and res["excelHasBounced"] is True, str(res))
+        check("JS v3 clearing suspense totals", res["v3clearR"]==44400 and res["v3clearI"]==29800, str(res))
+        check("JS v3 allocation + unallocated", res["v3alloc"]==232300 and res["v3unalloc"]==16000, str(res))
+        check("JS v3 replacement chains no double count", res["v3chains"]==[["330741",47000,0],["221540",0,33000],["500106",0,14200]], str(res))
+        check("JS v3 over-allocation rejected + endorsement types", res["overAllocErr"]>=1 and len(res["endo2"])==2, str(res))
         check("JS status transitions legal/illegal",
               res["transitions"] == [True, False, True, False, True], str(res))
     # full-script syntax check
@@ -298,7 +307,8 @@ with open(ROOT / "sample-data.csv", encoding="utf-8") as fh:
 check("CSV header columns",
       list(rows[0].keys()) == ["id", "type", "cheque_no", "bank", "party", "issue_date",
                                "due_date", "amount_egp", "invoice_ref", "status",
-                               "status_date", "follow_up_note", "replacement_link"])
+                               "status_date", "follow_up_note", "replacement_link",
+                               "clearing_account", "clearing_due", "allocation", "endorsement_chain"])
 check("CSV row count = web seed", len(rows) == len(cheques))
 csv_by_id = {r["id"]: r for r in rows}
 check("CSV matches web seed row by row",
@@ -318,8 +328,8 @@ from openpyxl import load_workbook
 
 wb = load_workbook(ROOT / "cheque-register-control.xlsx")
 expected_sheets = ["شرح", "إعدادات", "سجل الشيكات الواردة", "سجل الشيكات الصادرة",
-                   "تقويم الاستحقاق", "لوحة المتابعة", "فحوصات"]
-check("workbook 7 sheets in order", wb.sheetnames == expected_sheets, str(wb.sheetnames))
+                   "تقويم الاستحقاق", "لوحة المتابعة", "مقاصة وتخصيص", "فحوصات"]
+check("workbook 8 sheets in order", wb.sheetnames == expected_sheets, str(wb.sheetnames))
 check("workbook no external links", not getattr(wb, "_external_links", []))
 for name in expected_sheets:
     ws = wb[name]
@@ -396,6 +406,11 @@ if soffice:
             check("LibreOffice zero-check cells all = 0",
                   all(v is not None and abs(v) < 0.005 for v in diffs), str(diffs))
             rcal = rwb["تقويم الاستحقاق"]
+            rv3 = rwb["مقاصة وتخصيص"]
+            check("LibreOffice v3 clearing checks zero + allocation totals",
+                  abs(rv3["D18"].value or 0) < 0.005 and abs(rv3["D19"].value or 0) < 0.005
+                  and abs(rv3["E20"].value - 232300) < 0.01 and abs(rv3["F20"].value - 16000) < 0.01,
+                  str([rv3["D18"].value, rv3["D19"].value, rv3["E20"].value, rv3["F20"].value]))
             check("LibreOffice maturity totals reconcile",
                   abs((rcal["B10"].value or -1) - EXP["recv_out"]) < 0.01
                   and abs((rcal["D10"].value or -1) - EXP["iss_out"]) < 0.01
@@ -411,7 +426,7 @@ check("preview labelled illustration, not screenshot",
 for token in ["507,250", "208,250", "94,200", "299,000", "120,050", "64,500"]:
     check(f"preview shows {token}", token in preview)
 for token in ["507,250", "208,250", "299,000", "120,050", "36,500", "94,200",
-              "157,150", "الإصدار 2 — 2026-12-27", "cheque-register-control",
+              "157,150", "الإصدار 3 — 2026-12-27", "وسيط المقاصة", "سلسلة التظهير", "cheque-register-control",
               "https://ahmedezzat72.github.io/", "https://github.com/ahmedezzat72",
               "أحمد عزت أحمد", "python3 tests/run_tests.py", "build_workbook.py"]:
     check(f"README contains {token}", token in readme)

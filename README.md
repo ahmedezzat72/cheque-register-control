@@ -18,7 +18,7 @@
 > **Repository:** https://github.com/ahmedezzat72/cheque-register-control
 
 أداة صمّمها محاسب بمساعدة الذكاء الاصطناعي (accountant-designed, AI-assisted).
-**الإصدار 2 — 2026-12-27 (ترقية الاستخدام الحقيقي):** يبدأ التطبيق فارغًا
+**الإصدار 3 — 2026-12-27:** وسيط المقاصة بحساب وتاريخ حسم متوقع، تخصيص على فواتير مع غير مخصص، سلسلة التظهير بنوع وضمان، وسلسلة استبدال بغير مغطى من غير مضاعفة الاصل. الاصدار 2 كان ترقية الاستخدام الحقيقي: يبدأ التطبيق فارغًا
 لبياناتك الفعلية مع الحفاظ على أي بيانات محفوظة سابقًا في المتصفح، وبيانات
 SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام SAMPLE **خيالية** — ليست بيانات
 شيكات أو بنوك أو شركات حقيقية. بياناتك محلية في متصفحك فقط وغير مضمونة
@@ -62,10 +62,13 @@ SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام S
   سجلها — الفرق المعروض 0.00 دائمًا عند سلامة البيانات.
 - **استيراد Excel/CSV بمعاينة:** عناوين عربية أو إنجليزية، معاينة قبل
   التطبيق وأخطاء مرقمة بالصف (الصفوف الخاطئة تُتخطى) وتحذيرات روابط البديل.
-- **تصدير ونسخ احتياطي:** Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/كشوف
-  بنوك وأطراف)، CSV ذهاب وعودة، ونسخة JSON احتياطية مع استعادة مُتحقق منها.
+- **تصدير ونسخ احتياطي:** Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/مقاصة وتخصيص/كشوف بنوك وأطراف)، CSV ذهاب وعودة، ونسخة JSON احتياطية مع استعادة مُتحقق منها.
 - **تقارير طباعة:** قائمة الاستحقاقات، تقرير المرتجعة والمتابعة، كشوف
   البنوك، كشوف الأطراف، وطباعة الصفحة A4.
+- **وسيط مقاصة:** المودع والمقدم يبقيان في وسيط بحساب وتاريخ حسم متوقع حتى الحسم، مع متاخر الحسم وناقص البيانات، فلا يعدان نقدا في البنك.
+- **تخصيص على فواتير:** صيغة فاتورة:مبلغ؛فاتورة:مبلغ، مخصص وغير مخصص، ورفض تجاوز مبلغ الشيك.
+- **سلسلة تظهير:** حلقات بالمستلم والنوع (ناقل أو توكيلي أو تأميني) والتاريخ والضمان.
+- **سلسلة استبدال:** المرتجع ← بديله ← بديل البديل ان ارتجع، مغطى وغير مغطى من غير مضاعفة الاصل.
 - **دليل عربي داخل التطبيق** ومسح كلي بتأكيد مزدوج وكتابة «مسح»، وحفظ
   تلقائي محلي (localStorage) مع بداية فارغة وSAMPLE اختياري.
 
@@ -90,7 +93,7 @@ SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام S
 **الويب:** افتح `index.html` في أي متصفح — ملف واحد، بلا أي مكتبات خارجية
 وبلا اتصال بالإنترنت. غيّر تاريخ التقييم فتتحدث الاستحقاقات والتنبيهات فورًا.
 
-**Excel:** افتح `cheque-register-control.xlsx` — 7 شيتات عربية RTL:
+**Excel:** افتح `cheque-register-control.xlsx` — 8 شيتات عربية RTL:
 
 1. **شرح** — ما الملف ولمن وكيف يُستخدم، ونطاقه بصدق.
 2. **إعدادات** — تاريخ التقييم، حدود التنبيه (بلا إيداع / يستحق قريبًا /
@@ -101,7 +104,8 @@ SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام S
 5. **تقويم الاستحقاق** — فترات أسبوعية بـ `SUMIFS`/`COUNTIFS` على عمود
    «مبلغ قائم»، وصافي كل فترة، وفحصا تغطية.
 6. **لوحة المتابعة** — 15 مؤشرًا كلها معادلات من السجلين، بلا أرقام ثابتة.
-7. **فحوصات** — 10 فحوص صفرية يجب أن تبقى 0.00.
+7. **مقاصة وتخصيص** — وسيط مقاصة وتخصيص وسلاسل تظهير واستبدال مع فحصي وسيط صفريين.
+8. **فحوصات** — 10 فحوص صفرية يجب أن تبقى 0.00.
 
 الأصفر إدخال، والأزرق معادلات (`SUMIFS` / `COUNTIFS`)، وصفوف احتياطية حتى
 الصف 63 مجهزة بمعادلات محروسة، وتحقق من البيانات للحالة والبنك والمبلغ
@@ -109,7 +113,7 @@ SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام S
 خارجية. لإعادة بناء الملف: `python3 build_workbook.py` (يتطلب `openpyxl`).
 
 **CSV:** `sample-data.csv` بنفس صيغة تصدير الويب:
-`id,type,cheque_no,bank,party,issue_date,due_date,amount_egp,invoice_ref,status,status_date,follow_up_note,replacement_link`
+`id,type,cheque_no,bank,party,issue_date,due_date,amount_egp,invoice_ref,status,status_date,follow_up_note,replacement_link,clearing_account,clearing_due,allocation,endorsement_chain`
 — حيث `type` هي `received`/`issued` و`status` هي
 `received/deposited/cleared/bounced/endorsed/cancelled` للوارد و
 `issued/presented/cleared/bounced/cancelled` للصادر، والاستيراد يقبل نفس
@@ -145,13 +149,13 @@ python3 tests/run_tests.py
 
 ## English summary
 
-An Arabic RTL, single-file web demo plus a 7-sheet Excel workbook for the
+An Arabic RTL, single-file web demo plus an 8-sheet Excel workbook for the
 **cheque lifecycle register**: post-dated cheques received from customers
 (received → deposited → cleared / bounced / endorsed over / cancelled) and
 issued to suppliers (issued → presented → cleared / bounced / cancelled),
 with cheque number, bank, drawer/payee, issue and maturity dates, linked
 invoice reference, status date stamps, bounced-cheque follow-up notes and
-replacement-cheque links. KPIs cover outstanding received/issued, due this
+replacement-cheque links, clearing suspense with account and expected clearing date, invoice allocation with unallocated remainder, endorsement chains by type and guarantee, and replacement chains with uncovered amount. KPIs cover outstanding received/issued, due this
 week, overdue-not-deposited, bounced count and value, issued due in the next
 30 days and net cheque position, plus a weekly maturity calendar, an
 attention list (due soon, bounced, stale undeposited over 30 days), filters

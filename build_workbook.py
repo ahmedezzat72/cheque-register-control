@@ -5,7 +5,7 @@ Cheque lifecycle register (distinct from bank-statement matching and from
 customer-collections aging): received cheques (received -> deposited ->
 cleared / bounced / endorsed / cancelled) and issued cheques (issued ->
 presented -> cleared / bounced / cancelled), maturity calendar, bounced
-follow-up with replacement link, and zero-difference checks.
+follow-up with replacement link, and zero-difference checks. v3: clearing suspense, invoice allocation, endorsement chain, replacement chain.
 
 Yellow cells = inputs. Blue cells = formulas (SUMIFS / COUNTIFS).
 Spare rows carry guarded formulas so new cheques just work.
@@ -96,6 +96,7 @@ RECV = "سجل الشيكات الواردة"
 ISS = "سجل الشيكات الصادرة"
 CAL = "تقويم الاستحقاق"
 DASH = "لوحة المتابعة"
+V3 = "مقاصة وتخصيص"
 CHECKS = "فحوصات"
 
 FIRST, LAST = 4, 63          # register data rows (seed + spare rows)
@@ -247,6 +248,7 @@ def build():
         ("المرتجع والبديل", "المرتجع يبقى في السجل بقيمته وملاحظة متابعته، واكتب رقم الشيك البديل في عمود «رابط بديل/أصل» في الشيكين معًا."),
         ("تقويم الاستحقاق", "الشيكات القائمة فقط، مجمعة أسبوعيًا من تاريخ التقييم، واردًا وصادرًا، مع صافي كل فترة."),
         ("لوحة المتابعة", "المؤشرات الرئيسية كلها معادلات SUMIFS/COUNTIFS من السجلين — لا أرقام ثابتة."),
+        ("مقاصة وتخصيص v3", "المودع والمقدم في وسيط مقاصة حتى الحسم لا نقد بنك، والتخصيص فاتورة:مبلغ مع غير مخصص، وسلسلة التظهير حلقات بنوع وضمان، وسلسلة الاستبدال تربط المرتجع ببديله مع غير المغطى من غير مضاعفة."),
         ("فحوصات", "كل فرق يجب أن يكون 0.00: كل شيك في حالة واحدة، ومجموع الحالات يساوي إجمالي السجل."),
         ("إضافة شيك جديد", "املأ الصف الأصفر التالي في السجل المناسب (المعرف، الرقم، البنك، الطرف، التواريخ، المبلغ، الفاتورة، الحالة)."),
         ("النطاق بصدق", "أداة عرض وتعلم بمحفظة أعمال، ببيانات SAMPLE خيالية بالكامل — ليست بيانات شيكات أو بنوك حقيقية، وليست نظامًا محاسبيًا متكاملًا، ولا استشارة مصرفية أو قانونية. لبيانات حقيقية راجع بنكك ومحاسبك المختص."),
@@ -400,6 +402,43 @@ def build():
                    fill=PatternFill("solid", fgColor="F4CCCC"),
                    font=Font(bold=True, color="9C0006")))
     ws.print_area = f"A1:D{3 + len(kpis)}"
+
+    # ------------------------------------------------- مقاصة وتخصيص v3
+    ws = wb.create_sheet(V3)
+    setup_sheet(ws, V3, [24, 18, 34, 18, 18, 18, 52], landscape=True, tab=GOLD)
+    title_block(ws, "وسيط المقاصة والتخصيص وسلاسل التظهير والاستبدال — v3",
+                "المودع والمقدم وسيط حتى الحسم • التخصيص لا يتجاوز الشيك • الاستبدال لا يضاعف الاصل • SAMPLE", 7)
+    header_row(ws, 3, ["القسم", "رقم الشيك", "الطرف / حساب الوسيط", "مبلغ الشيك", "مخصص / مغطى", "غير مخصص / غير مغطى", "التفصيل"])
+    ws.auto_filter.ref = None
+    v3rows = [
+        ("وسيط مقاصة وارد", "771915", "شيكات تحت التحصيل", 28000, None, None, "مودع 2026-12-24، حسم متوقع 2026-12-28"),
+        ("وسيط مقاصة وارد", "448812", "شيكات تحت التحصيل", 16400, None, None, "مودع 2026-12-26، حسم متوقع 2026-12-29"),
+        ("وسيط مقاصة صادر", "500109", "شيكات صادرة تحت المقاصة", 29800, None, None, "مقدم 2026-12-24، حسم متوقع 2026-12-28"),
+        ("تخصيص", "884120", "شركة الأفق للتجارة", 85000, 85000, "=D7-E7", "INV-S-301:60000;INV-S-302:25000"),
+        ("تخصيص", "884135", "شركة الأفق للتجارة", 42000, 30000, "=D8-E8", "INV-S-318:30000"),
+        ("تخصيص", "771915", "مؤسسة الربيع للأغذية", 28000, 28000, "=D9-E9", "INV-S-331:28000"),
+        ("تخصيص", "664018", "مكتبات المعرفة", 19500, 19500, "=D10-E10", "INV-S-298:19500"),
+        ("تخصيص", "500101", "مورد التغليف الحديث", 44000, 40000, "=D11-E11", "PUR-S-410:40000"),
+        ("تخصيص", "500109", "مورد التغليف الحديث", 29800, 29800, "=D12-E12", "PUR-S-402:29800"),
+        ("سلسلة تظهير", "664018", "مورد التغليف الحديث", 19500, None, None, "1. ناقل للملكية 2026-11-25 مع ضمان"),
+        ("سلسلة استبدال", "330741 ← 330755", "مجموعة التلال للتوزيع", 47000, 47000, "=D14-E14", "مرتجع غطاه بديل قائم بالكامل"),
+        ("سلسلة استبدال", "221540", "شركة البرج للإلكترونيات", 33000, 0, "=D15-E15", "مرتجع بلا بديل بعد"),
+        ("سلسلة استبدال", "500106", "شركة النظافة الشاملة", 14200, 0, "=D16-E16", "صادر مرتجع بلا بديل بعد"),
+    ]
+    for i,row in enumerate(v3rows):
+        r=4+i
+        for col,val in enumerate(row,1):
+            fmt=MONEY if col in (4,5,6) and val is not None else None
+            fill=BLUE if isinstance(val,str) and val.startswith("=") else (LIGHT_FILL if i%2==0 else None)
+            put(ws,r,col,val,fill,fmt,BOLD if col<=2 else NORMAL,CENTER if col in (2,4,5,6) else RIGHT)
+    put(ws,18,1,"فحص وسيط وارد − مودع السجل",LIGHT_FILL,font=BOLD)
+    put(ws,18,4,"=SUM(D4:D5)-"+sumifs(RECV,"G",("I",'"مودع بالبنك"')),BLUE,MONEY2,BOLD,CENTER)
+    put(ws,19,1,"فحص وسيط صادر − مقدم السجل",LIGHT_FILL,font=BOLD)
+    put(ws,19,4,"=D6-"+sumifs(ISS,"G",("I",'"مقدّم للصرف"')),BLUE,MONEY2,BOLD,CENTER)
+    put(ws,20,1,"اجمالي مخصص",LIGHT_FILL,font=BOLD)
+    put(ws,20,5,"=SUM(E7:E12)",BLUE,MONEY,BOLD,CENTER)
+    put(ws,20,6,"=SUM(F7:F12)",BLUE,MONEY,BOLD,CENTER)
+    ws.freeze_panes="A4"; ws.print_area="A1:G20"
 
     # ------------------------------------------------------------- فحوصات
     ws = wb.create_sheet(CHECKS)

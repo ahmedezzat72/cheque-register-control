@@ -135,6 +135,15 @@ footer{color:var(--muted);font-size:14px;text-align:center;padding:18px 8px}
   .table-scroll{overflow:visible}table{min-width:0;font-size:11px}
   th,td{padding:5px}
 }
+
+/* visual polish 2026-12-27 */
+.pill{font-size:13px;padding-block:3px}
+.kpi .value,td,th{font-variant-numeric:tabular-nums}
+.kpi .value{overflow-wrap:anywhere;line-height:1.25}
+:focus-visible{outline:3px solid #b98a2f;outline-offset:2px;border-radius:6px}
+button,a,input,select,textarea{transition:border-color .15s,background-color .15s,box-shadow .15s}
+@media(pointer:coarse){button,.btn{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>

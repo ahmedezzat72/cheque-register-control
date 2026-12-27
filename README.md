@@ -168,3 +168,5 @@ desktop, no CDN. Live: https://ahmedezzat72.github.io/cheque-register-control/
 
 أحمد عزت أحمد — محاسب، القاهرة وعن بُعد (Cairo & Remote)
 · [Portfolio](https://ahmedezzat72.github.io/) · [GitHub](https://github.com/ahmedezzat72)
+
+> Visual polish 2026-12-27: larger status pills, tabular numbers, KPI overflow wrap, visible keyboard focus, 44px touch targets, reduced-motion support.

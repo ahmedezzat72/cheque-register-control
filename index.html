@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>سجل الشيكات والشيكات الآجلة | Cheque Register &amp; Post-Dated Cheque Control</title>
-<meta name="description" content="أداة عربية للاستخدام الحقيقي لسجل الشيكات الواردة والصادرة والآجلة: دورة حياة، تقويم استحقاق، متابعة مرتجع وبديل مع أعمار المرتجعة، وتوقعات مقاصة بنكية، واستيراد وتصدير ونسخ احتياطي. تبدأ فارغة وبيانات SAMPLE اختيارية مُعلَمة.">
+<meta name="description" content="أداة عربية للاستخدام الحقيقي لسجل الشيكات الواردة والصادرة والآجلة: دورة حياة، تقويم استحقاق، متابعة مرتجع وبديل مع أعمار المرتجعة، وتوقعات مقاصة بنكية، واستيراد وتصدير ونسخ احتياطي. تبدأ فارغة وبيانات SAMPLE اختيارية مميزة بوضوح.">
 <style>
 :root{
   --teal:#0d3b3e; --teal2:#14555a; --teal3:#1f7a72;
@@ -147,20 +147,49 @@ button,a,input,select,textarea{transition:border-color .15s,background-color .15
 .mini-table{min-width:780px}
 .forecast-warn{border:1.5px solid #f0c2c0;background:#fdf0ef;color:var(--warn);border-radius:14px;padding:12px 14px;font-weight:700;margin:12px 0}
 .forecast-ok{border:1.5px solid #bfe3d2;background:#eef8f2;border-radius:14px;padding:12px 14px;font-weight:700;margin:12px 0}
+
+/* wording/visual polish 29/12/2026: readable sizes, 44px touch, no page overflow */
+body{font-size:16px;line-height:1.7}
+button,input,select,textarea{min-height:44px}
+input[type="checkbox"],input[type="radio"]{min-height:auto;width:20px;height:20px}
+.btn.small,button.small{min-height:44px;padding-block:8px}
+.badge,.pill{font-size:13px;padding-block:3px;line-height:1.5}
+.field label,label{font-size:14px}
+.kpi .label,.kpi .hint,.kpi .sub,.hint,.sub,small{font-size:13.5px}
+table{font-size:14.5px}
+td{white-space:normal;overflow-wrap:anywhere}
+th{white-space:nowrap}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.table-wrap,.table-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bar-row>*{min-width:0;overflow-wrap:anywhere}
+h1,h2,h3{overflow-wrap:break-word}
+img,svg{max-width:100%}
+@media (max-width:640px){
+ .wrap{padding-inline:12px}
+ header.hero,.hero{padding-inline:16px}
+ h1{font-size:clamp(24px,7.5vw,32px);line-height:1.35}
+ .kpi{padding:14px}
+ .panel,.card,form.crud{padding:16px}
+}
+@media (max-width:390px){
+ .wrap{padding-inline:10px}
+ button,input,select,textarea{font-size:16px}
+}
+:root{--muted:#4d5c55}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="hero">
-  <span class="badge">استخدام حقيقي — يبدأ فارغا · SAMPLE اختياري مُعلَم</span>
+  <span class="badge">استخدام حقيقي — يبدأ فارغا · SAMPLE اختياري مميز بوضوح</span>
   <h1>سجل الشيكات والشيكات الآجلة</h1>
   <p class="payline">هذا السجل لمتابعة الشيكات: متابعة مراحل كل شيك من الاستلام أو الإصدار حتى التحصيل أو الصرف</p>
   <p>شيكات واردة من العملاء وصادرة للموردين: استلام وإيداع وتحصيل، ارتجاع ومتابعة وشيك بديل،
-     تظهير للغير بسلسلة مظهرين، حساب وسيط للمقاصة وتخصيص على فواتير وسلسلة استبدال، إصدار وتقديم للصرف — مع استحقاقات مرتبة بالأسبوع وقائمة انتباه وفحوص الفرق صفر.
-     ويضيف الإصدار 4 توقعات حركة البنك من المقاصة لأجل 30 او 60 او 90 يوما مع رصيد افتتاحي يدخله المستخدم، وأعمار متابعة الشيكات المرتجعة وموعد متابعة قادم لكل شيك.
-     <strong>الإصدار 4 — 29/12/2026</strong>. يبدأ التطبيق فارغا لبياناتك الفعلية؛ بيانات SAMPLE اختيارية ومُعلَمة.</p>
+     تظهير للغير بسلسلة مظهرين، حساب وسيط للمقاصة وتخصيص على فواتير وسلسلة استبدال، إصدار وتقديم للصرف — مع استحقاقات مرتبة بالأسبوع وقائمة متابعة وفحوص التوازن (الفرق لازم صفر).
+     ويضيف الإصدار 4 توقعات حركة البنك من المقاصة لأجل 30 أو 60 أو 90 يوما مع رصيد افتتاحي يدخله المستخدم، وأعمار متابعة الشيكات المرتجعة وموعد متابعة قادم لكل شيك.
+     <strong>الإصدار 4 — 29/12/2026</strong>. يبدأ التطبيق فارغا لبياناتك الفعلية؛ بيانات SAMPLE اختيارية ومميزة بوضوح.</p>
   <p class="disclaimer">أداة من إعداد محاسب (accountant-designed, AI-assisted).
-     بيانات SAMPLE التجريبية خيالية ومُعلَمة — ليست بيانات شيكات أو بنوك حقيقية.
+     بيانات SAMPLE التجريبية خيالية ومميزة بوضوح — ليست بيانات شيكات أو بنوك حقيقية.
      بياناتك الفعلية محلية في متصفحك فقط وغير مضمونة الحفظ — نزل نسخة JSON احتياطية بانتظام.
      ليس هذا نظاما محاسبيا متكاملا ولا استشارة مصرفية أو قانونية.</p>
   <div class="hero-links">
@@ -173,13 +202,13 @@ button,a,input,select,textarea{transition:border-color .15s,background-color .15
 
 <nav class="jump" aria-label="أقسام الصفحة">
   <a href="#attention">قائمة المتابعة</a><a href="#maturity">الاستحقاقات بالأسبوع</a><a href="#forecast">توقعات المقاصة</a><a href="#returned-aging">أعمار المرتجعة</a>
-  <a href="#register">سجل الشيكات</a><a href="#checks-card">فحوص الفرق صفر</a><a href="#form-card">إضافة / تعديل</a>
+  <a href="#register">سجل الشيكات</a><a href="#checks-card">فحوص التوازن (الفرق لازم صفر)</a><a href="#form-card">إضافة / تعديل</a>
 </nav>
 
 <section class="card toolbar-card" aria-label="الفلاتر والأدوات">
   <h2>الفلاتر والأدوات</h2>
-  <p class="sub">حتى تاريخ (As-of) يعيد حساب الاستحقاقات والتنبيهات فورا.
-     الفلاتر تحدث المؤشرات وقائمة المتابعة والاستحقاقات بالأسبوع والجدول معًا؛ فحوص الفرق صفر على السجل كاملا دائمًا.</p>
+  <p class="sub">حتى تاريخ (تاريخ الحساب) يعيد حساب الاستحقاقات والتنبيهات فورا.
+     الفلاتر تحدث المؤشرات وقائمة المتابعة والاستحقاقات بالأسبوع والجدول معا؛ فحوص التوازن (الفرق لازم صفر) على السجل كاملا دائما.</p>
   <div class="toolbar">
     <div><label for="f-asof">حتى تاريخ</label><input id="f-asof" type="date"></div>
     <div><label for="f-search">بحث (طرف / رقم شيك / فاتورة / ملاحظة)</label><input id="f-search" type="search" placeholder="ابحث هنا…"></div>
@@ -217,15 +246,15 @@ button,a,input,select,textarea{transition:border-color .15s,background-color .15
 <section class="card guide" id="guide-panel" hidden aria-labelledby="guide-title">
   <h2 id="guide-title">دليل الاستخدام — سير العمل الحقيقي خطوة بخطوة</h2>
   <ol>
-    <li><strong>ابدأ فارغا:</strong> التطبيق يفتح بدون بيانات لشيكاتك الفعلية، وبياناتك المحفوظة سابقًا في هذا المتصفح تبقى كما هي. بيانات SAMPLE اختيارية للتجربة ومُعلَمة، وتحميلها يستبدل الحالية بعد تأكيد — امسحها قبل إدخال بياناتك.</li>
+    <li><strong>ابدأ فارغا:</strong> التطبيق يفتح بدون بيانات لشيكاتك الفعلية، وبياناتك المحفوظة سابقا في هذا المتصفح تبقى كما هي. بيانات SAMPLE اختيارية للتجربة ومميزة بوضوح، وتحميلها يستبدل الحالية بعد تأكيد — امسحها قبل إدخال بياناتك.</li>
     <li><strong>سجل الشيك:</strong> النوع (وارد/صادر)، رقم الشيك (فريد على نفس البنك)، البنك، الساحب/المستفيد، تاريخا الإصدار والاستحقاق، المبلغ، والفاتورة المرتبطة. الاستحقاق قبل الإصدار أو تكرار الرقم على نفس البنك خطأ يمنع الحفظ.</li>
-    <li><strong>نقل الحالة:</strong> زر «نقل الحالة للخطوة التالية» ينقل الشيك خطوة واحدة صحيحة (وارد: مستلم ← مودع ← محصل؛ صادر: مصدر ← مقدم ← مصروف) ويختمها بحتى تاريخ. المرتجع يُسجَل من التعديل مع ملاحظة متابعة ورقم الشيك البديل، والبديل يُربط برقم الأصل المرتجع.</li>
-    <li><strong>تابع يوميا:</strong> قائمة المتابعة والاستحقاقات بالأسبوع والمؤشرات تتحدث بالفلاتر وحتى تاريخ. جهز رصيد الصادر القادم، وأودع الوارد المستحق، ولا تترك مرتجعًا بلا متابعة.</li>
-    <li><strong>الاستيراد:</strong> Excel (.xlsx/.xls) أو CSV بعناوين عربية أو إنجليزية (النوع، رقم الشيك، البنك، الطرف، تاريخ الإصدار، تاريخ الاستحقاق، المبلغ، الفاتورة، الحالة، تاريخ الحالة، ملاحظات، البديل). اكتب التاريخ يوم/شهر/سنة مثل 31/12/2026، ويقبل التطبيق أيضا 2026-12-31 وتواريخ Excel الحقيقية. التواريخ تظهر في التطبيق والتقارير بصيغة يوم/شهر/سنة. تظهر معاينة وأخطاء مرقمة بالصف قبل التطبيق، والصفوف الخاطئة تُتخطى.</li>
-    <li><strong>التصدير والتقارير:</strong> Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/مقاصة وتخصيص/توقعات مقاصة/اعمار مرتجعة/ملخص البنوك والأطراف)، أو CSV، أو طباعة قائمة الاستحقاقات والمرتجعة وملخص البنوك والأطراف.</li>
-    <li><strong>المقاصة والتخصيص والتظهير والاستبدال (v3):</strong> المودع أو المقدم يبقى في حساب وسيط للمقاصة بحساب وتاريخ متوقع حتى التحصيل أو الخصم، فلا يعد نقدا في البنك. التخصيص بصيغة فاتورة:مبلغ؛فاتورة:مبلغ ويظهر الباقي غير المخصص ولا يتجاوز مبلغ الشيك. سلسلة التظهير بصيغة المستلم|النوع|التاريخ|الضمان وتفصل بين الحلقات بفاصلة منقوطة، والنوع ناقل أو توكيلي أو تأميني. سلسلة الاستبدال تربط المرتجع ببديله ثم بديل البديل ان ارتجع، مع غير المغطى من غير مضاعفة الاصل.</li>
-    <li><strong>توقعات المقاصة وأعمار المرتجعة (v4):</strong> التوقعات تجمع الوارد المتوقع دخوله والصادر المتوقع خروجه يوميا او أسبوعيا لأجل 30 او 60 او 90 يوما من حتى تاريخ، بتاريخ التحصيل أو الخصم المتوقع للمودع والمقدم وبتاريخ الاستحقاق لغيرهما من القائم، وما فات موعده المتوقع يدخل في يوم المتابعة. ادخل رصيدا بنكيا افتتاحيا من عندك ان اردت رؤية الرصيد المتوقع وادناه وتاريخه، مع تنبيه ان صار سالبا. هذه توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك. وأعمار المرتجعة تحسب الأيام منذ تاريخ الارتجاع في فئات 0-7 و8-30 و31-60 واكثر من 60 يوما، مع المغطى ببديل وغير المغطى من غير مضاعفة الاصل. سجل موعد متابعة قادم لكل شيك ان اردت، والمتأخر منه يظهر في قائمة المتابعة.</li>
-    <li><strong>النسخ الاحتياطي:</strong> البيانات محلية في متصفحك فقط (localStorage) وغير مضمونة — نزل نسخة JSON بانتظام واستعدها عند الحاجة. نسخة الإصدار 4 تحفظ الرصيد الافتتاحي ومواعيد المتابعة، واستعادة نسخة الإصدار 3 تعمل وتكمل الحقول الناقصة بقيم فارغة. المسح الكلي يطلب تأكيدًا مزدوجًا وكتابة «مسح».</li>
+    <li><strong>نقل الحالة:</strong> زر «نقل الحالة للخطوة التالية» ينقل الشيك خطوة واحدة صحيحة (وارد: مستلم ← مودع ← محصل؛ صادر: تم إصداره ← مقدم للصرف ← مصروف) ويسجل تاريخ الحالة بتاريخ الحساب المختار. المرتجع يسجل من التعديل مع ملاحظة متابعة ورقم الشيك البديل، والبديل يربط برقم الأصل المرتجع.</li>
+    <li><strong>تابع يوميا:</strong> قائمة المتابعة والاستحقاقات بالأسبوع والمؤشرات تتحدث بالفلاتر وحتى تاريخ. جهز رصيد الصادر القادم، وأودع الوارد المستحق، ولا تترك مرتجعا بلا متابعة.</li>
+    <li><strong>الاستيراد:</strong> Excel (.xlsx/.xls) أو CSV بعناوين عربية أو إنجليزية (النوع، رقم الشيك، البنك، الطرف، تاريخ الإصدار، تاريخ الاستحقاق، المبلغ، الفاتورة، الحالة، تاريخ الحالة، ملاحظات، البديل). اكتب التاريخ يوم/شهر/سنة مثل 31/12/2026، ويقبل التطبيق أيضا صيغة سنة-شهر-يوم وتواريخ Excel الحقيقية. التواريخ تظهر في التطبيق والتقارير بصيغة يوم/شهر/سنة. تظهر معاينة وأخطاء مرقمة بالصف قبل التطبيق، والصفوف الخاطئة تتخطى.</li>
+    <li><strong>التصدير والتقارير:</strong> Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/مقاصة وتخصيص/توقعات مقاصة/أعمار المرتجعة/ملخص البنوك والأطراف)، أو CSV، أو طباعة قائمة الاستحقاقات والمرتجعة وملخص البنوك والأطراف.</li>
+    <li><strong>المقاصة والتخصيص والتظهير والاستبدال (v3):</strong> المودع أو المقدم يبقى في حساب وسيط للمقاصة بحساب وتاريخ متوقع حتى التحصيل أو الخصم، فلا يعد نقدا في البنك. التخصيص بصيغة فاتورة:مبلغ؛فاتورة:مبلغ ويظهر الباقي غير المخصص ولا يتجاوز مبلغ الشيك. سلسلة التظهير بصيغة المستلم|النوع|التاريخ|الضمان وتفصل بين الحلقات بفاصلة منقوطة، والنوع ناقل أو توكيلي أو تأميني. سلسلة الاستبدال تربط المرتجع ببديله ثم بديل البديل إن ارتجع، مع غير المغطى من غير مضاعفة الأصل.</li>
+    <li><strong>توقعات المقاصة وأعمار المرتجعة (v4):</strong> التوقعات تجمع الوارد المتوقع دخوله والصادر المتوقع خروجه يوميا أو أسبوعيا لأجل 30 أو 60 أو 90 يوما من حتى تاريخ، بتاريخ التحصيل أو الخصم المتوقع للمودع والمقدم وبتاريخ الاستحقاق لغيرهما من القائم، وما فات موعده المتوقع يدخل في يوم المتابعة. أدخل رصيدا بنكيا افتتاحيا من عندك إن أردت رؤية الرصيد المتوقع وأدنى رصيد وتاريخه، مع تنبيه إن أصبح سالبا. هذه توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك. وأعمار المرتجعة تحسب الأيام منذ تاريخ الارتجاع في فئات 0-7 و8-30 و31-60 وأكثر من 60 يوما، مع المغطى ببديل وغير المغطى من غير مضاعفة الأصل. سجل موعد متابعة قادم لكل شيك إن أردت، والمتأخر منه يظهر في قائمة المتابعة.</li>
+    <li><strong>النسخ الاحتياطي:</strong> البيانات محلية في متصفحك فقط (localStorage) وغير مضمونة — نزل نسخة JSON بانتظام واستعدها عند الحاجة. نسخة الإصدار 4 تحفظ الرصيد الافتتاحي ومواعيد المتابعة، واستعادة نسخة الإصدار 3 تعمل وتكمل الحقول الناقصة بقيم فارغة. المسح الكلي يطلب تأكيدا مزدوجا وكتابة «مسح».</li>
     <li><strong>النطاق:</strong> سجل متابعة لشيكاتك، ليس كشف حساب بنكي ولا مشورة مصرفية أو قانونية بشأن المرتجعة أو التظهير — راجع بنكك ومستشارك المختص.</li>
   </ol>
 </section>
@@ -248,8 +277,8 @@ button,a,input,select,textarea{transition:border-color .15s,background-color .15
   </section>
 </div>
 
-<section class="card" id="checks-card" aria-label="فحوص الفرق صفر">
-  <h2>فحوص الفرق صفر (السجل كاملا)</h2>
+<section class="card" id="checks-card" aria-label="فحوص التوازن (الفرق لازم صفر)">
+  <h2>فحوص التوازن (الفرق لازم صفر) (السجل كاملا)</h2>
   <p class="sub">كل شيك وارد يجب أن يكون في حالة واحدة: قائم أو محصل أو مرتجع أو مظهر أو ملغي — وكذلك الصادر.
      لو أي فرق لم يعد 0.00 فهناك حالة غير معروفة أو مبلغ مفقود.</p>
   <div class="checks" id="checks"></div>
@@ -279,8 +308,8 @@ button,a,input,select,textarea{transition:border-color .15s,background-color .15
 
 <section class="card" id="returned-aging" aria-label="أعمار متابعة الشيكات المرتجعة">
   <h2>أعمار متابعة الشيكات المرتجعة</h2>
-  <p class="sub">على السجل كاملا: الأيام منذ تاريخ الارتجاع في فئات 0-7 و8-30 و31-60 واكثر من 60 يوما،
-     والأقدم أولا، مع المغطى ببديل وغير المغطى من غير مضاعفة الاصل، وموعد المتابعة القادم ان سجل.</p>
+  <p class="sub">على السجل كاملا: الأيام منذ تاريخ الارتجاع في فئات 0-7 و8-30 و31-60 وأكثر من 60 يوما،
+     والأقدم أولا، مع المغطى ببديل وغير المغطى من غير مضاعفة الأصل، وموعد المتابعة القادم ان سجل.</p>
   <div id="returned-aging-body"></div>
 </section>
 
@@ -298,7 +327,7 @@ button,a,input,select,textarea{transition:border-color .15s,background-color .15
 <section class="card" id="form-card">
   <h2 id="form-title">إضافة شيك</h2>
   <p class="sub">المبلغ أكبر من صفر، ورقم الشيك فريد على نفس البنك، والاستحقاق لا يسبق الإصدار،
-     وتغيير الحالة عند التعديل يجب أن يكون انتقالًا صحيحًا في مراحل الشيك — وإلا يمنع الحفظ مع بيان السبب.</p>
+     وتغيير الحالة عند التعديل يجب أن يكون انتقالا صحيحا في مراحل الشيك — وإلا يمنع الحفظ مع بيان السبب.</p>
   <form id="cheque-form" novalidate>
     <div class="fgrid">
       <div><label for="in-type">النوع</label><select id="in-type">
@@ -313,12 +342,12 @@ button,a,input,select,textarea{transition:border-color .15s,background-color .15
       <div><label for="in-status">الحالة</label><select id="in-status"></select></div>
       <div><label for="in-statusdate">تاريخ الحالة</label><input id="in-statusdate" type="date"></div>
       <div><label for="in-replacement">رقم الشيك البديل أو الأصلي المرتجع</label><input id="in-replacement" placeholder="رقم الشيك المرتبط"></div>
-      <div><label for="in-clearing-account">حساب الحساب الوسيط للمقاصة / التحصيل</label><input id="in-clearing-account" placeholder="مثال: شيكات تحت التحصيل"></div>
+      <div><label for="in-clearing-account">اسم الحساب الوسيط للمقاصة / التحصيل</label><input id="in-clearing-account" placeholder="مثال: شيكات تحت التحصيل"></div>
       <div><label for="in-clearing-due">تاريخ التحصيل أو الخصم المتوقع</label><input id="in-clearing-due" type="date"></div>
       <div><label for="in-follow-up-date">موعد المتابعة القادم (اختياري)</label><input id="in-follow-up-date" type="date"></div>
       <div class="wide"><label for="in-allocation">تخصيص على فواتير (فاتورة:مبلغ؛فاتورة:مبلغ)</label><input id="in-allocation" placeholder="INV-S-301:60000;INV-S-302:25000"></div>
-      <div class="wide"><label for="in-endorsement">سلسلة التظهير (المستلم|النوع|التاريخ|الضمان؛حلقة اخرى)</label><input id="in-endorsement" placeholder="مورد التغليف|ناقل|2026-11-25|مع ضمان"></div>
-      <div class="wide"><label for="in-note">ملاحظة متابعة (خصوصًا للمرتجع)</label>
+      <div class="wide"><label for="in-endorsement">سلسلة التظهير (المستلم|النوع|التاريخ يوم/شهر/سنة|الضمان؛حلقة أخرى)</label><input id="in-endorsement" placeholder="مورد التغليف|ناقل|25/11/2026|مع ضمان"></div>
+      <div class="wide"><label for="in-note">ملاحظة متابعة (خصوصا للمرتجع)</label>
         <textarea id="in-note" rows="2" placeholder="مثال: مرتجع — اتفقنا على بديل بتاريخ…"></textarea></div>
     </div>
     <div class="btns">
@@ -331,11 +360,11 @@ button,a,input,select,textarea{transition:border-color .15s,background-color .15
 
 <section class="card" aria-label="مراحل الشيك">
   <h2>مراحل الشيك في هذا السجل</h2>
-  <p class="sub">زر «نقل الحالة للخطوة التالية» في الجدول ينقل الشيك للخطوة التالية ويختمها بحتى تاريخ.</p>
+  <p class="sub">زر «نقل الحالة للخطوة التالية» في الجدول ينقل الشيك للخطوة التالية ويسجل تاريخ الحالة بتاريخ الحساب المختار.</p>
   <ul class="attn">
     <li><strong>وارد:</strong> مستلم ← مودع بالبنك ← محصل، أو مرتجع (متابعة + بديل)، أو مظهر للغير، أو ملغي.</li>
-    <li><strong>صادر:</strong> مصدر ← مقدم للصرف ← مصروف، أو مرتجع (تسوية فورية)، أو ملغي قبل التسليم.</li>
-    <li class="soon"><strong>قائم</strong> يعني لم يُحسم بعد: وارد (مستلم/مودع) وصادر (مصدر/مقدم) — وهو أساس صافي مركز الشيكات.</li>
+    <li><strong>صادر:</strong> تم إصداره (مصدر) ← مقدم للصرف ← مصروف، أو مرتجع (تسوية فورية)، أو ملغي قبل التسليم.</li>
+    <li class="soon"><strong>قائم</strong> يعني لم يحسم بعد: وارد (مستلم/مودع) وصادر (تم إصداره/مقدم للصرف) — وهو أساس صافي مركز الشيكات.</li>
     <li class="hot"><strong>مرتجع</strong> لا يختفي من السجل: يبقى بقيمته وملاحظة متابعته ورابط بديله حتى التسوية.</li>
   </ul>
   <p class="sub" style="margin-top:14px">ملحوظة: سجل متابعة ببياناتك المحلية، وبيانات SAMPLE اختيارية خيالية.
@@ -346,7 +375,7 @@ button,a,input,select,textarea{transition:border-color .15s,background-color .15
 
 <div id="print-area" aria-hidden="true"></div>
 <footer>
-  أحمد عزت أحمد — محاسب، القاهرة وعن بُعد (Cairo &amp; Remote) ·
+  أحمد عزت أحمد — محاسب، القاهرة وعن بعد (Cairo &amp; Remote) ·
   <a href="https://ahmedezzat72.github.io/" target="_blank" rel="noopener">Portfolio</a> ·
   <a href="https://github.com/ahmedezzat72" target="_blank" rel="noopener">GitHub</a><br>
   Cheque Register &amp; Post-Dated Cheque Control v4 — real-use local register; optional labelled SAMPLE data.
@@ -602,7 +631,7 @@ function returnedAging(list,asOf){
   const stepIds=new Set();
   chains.forEach(ch=>ch.steps.slice(1).forEach(x=>{ if(x.status==="bounced") stepIds.add(x.id); }));
   const defs=[["0-7","0-7 أيام",0,7],["8-30","8-30 يوما",8,30],
-    ["31-60","31-60 يوما",31,60],["61+","اكثر من 60 يوما",61,Infinity]];
+    ["31-60","31-60 يوما",31,60],["61+","أكثر من 60 يوما",61,Infinity]];
   const bucketOf=age=>defs.find(d=>age>=d[2]&&age<=d[3])[0];
   const rows=list.filter(c=>c.status==="bounced").map(c=>{
     const rawAge=c.statusDate&&!isNaN(parseDay(c.statusDate))
@@ -652,7 +681,7 @@ function validateCheque(c, list, editingId){
   const dup=list.some(x=>x.id!==editingId &&
     String(x.no).trim()===String(c.no).trim() &&
     String(x.bank).trim()===String(c.bank).trim());
-  if(dup) errors.push("رقم الشيك مكرر على نفس البنك — الرقم يجب أن يكون فريدًا لكل بنك");
+  if(dup) errors.push("رقم الشيك مكرر على نفس البنك — الرقم يجب أن يكون فريدا لكل بنك");
   if(String(c.replacement||"").trim() && String(c.replacement).trim()===String(c.no).trim())
     errors.push("رقم الشيك البديل لا يكون نفس رقم هذا الشيك");
   else if(String(c.replacement||"").trim() && list.length &&
@@ -753,10 +782,10 @@ const HEADER_ALIASES={
   status:["status","الحالة"], statusDate:["status_date","status date","تاريخ الحالة"],
   note:["follow_up_note","note","notes","ملاحظة متابعة","ملاحظات","ملاحظة"],
   replacement:["replacement_link","replacement","رقم الشيك البديل أو الأصلي المرتجع","البديل","رقم الشيك البديل"],
-  clearingAccount:["clearing_account","حساب الحساب الوسيط للمقاصة / التحصيل","حساب المقاصة","حساب وسيط"],
+  clearingAccount:["clearing_account","اسم الحساب الوسيط للمقاصة / التحصيل","حساب الحساب الوسيط للمقاصة / التحصيل","حساب المقاصة","حساب وسيط"],
   clearingDue:["clearing_due","تاريخ التحصيل أو الخصم المتوقع","التحصيل أو الخصم المتوقع","تاريخ الحسم المتوقع","الحسم المتوقع"],
   allocation:["allocation","تخصيص على فواتير (فاتورة:مبلغ؛فاتورة:مبلغ)","التخصيص","تخصيص"],
-  endorsementChain:["endorsement_chain","سلسلة التظهير (المستلم|النوع|التاريخ|الضمان؛حلقة اخرى)","سلسلة التظهير","التظهير"],
+  endorsementChain:["endorsement_chain","سلسلة التظهير (المستلم|النوع|التاريخ|الضمان؛حلقة أخرى)","سلسلة التظهير","التظهير"],
   followUpDate:["follow_up_date","موعد المتابعة القادم (اختياري)","موعد المتابعة القادم","موعد المتابعة","تاريخ المتابعة القادمة"]};
 function headerIndexMap(row){
   const norm=(row||[]).map(x=>normAr(x));
@@ -887,7 +916,7 @@ function buildExcelXml(list,asOf,openingBalance){
     {name:"ملخص",headers:["المؤشر","القيمة"],rows:[
       ["حتى تاريخ",xDate(asOf)],["وارد قائم",k.recvOutstanding],["صادر قائم",k.issOutstanding],
       ["صافي مركز الشيكات",k.netPosition],["وارد يستحق هذا الأسبوع",k.dueThisWeek],
-      ["متأخر ولم يُودع",k.overdueNotDeposited],["مرتجعة",k.bouncedValue],
+      ["متأخر ولم يودع",k.overdueNotDeposited],["مرتجعة",k.bouncedValue],
       ["صادر يستحق خلال 30 يوما",k.issuedDue30],
       ["رصيد بنكي افتتاحي (يدخله المستخدم)",fc.openingBalance],
       ["وارد متوقع خلال 90 يوما",fc.totalIn],["صادر متوقع خلال 90 يوما",fc.totalOut],
@@ -906,7 +935,7 @@ function buildExcelXml(list,asOf,openingBalance){
         ...list.map(c=>{const a=allocationSummary(c);return ["تخصيص",c.no,c.party,Number(c.amount),a.allocated,Math.max(0,a.unallocated),c.allocation||""];}).filter(r=>r[4]>0),
         ...list.flatMap(c=>parseEndorsements(c.endorsementChain||"").entries.map(e=>["تظهير",c.no,e.to,Number(c.amount),"","",e.order+". "+e.type+" "+fmtDate(e.date)+" "+e.guarantee])),
         ...replacementChains(list).map(ch=>["سلسلة استبدال",ch.original.no,ch.original.party,Number(ch.original.amount),ch.covered,ch.uncovered,ch.steps.map(x=>x.no).join(" ← ")])]},
-    {name:"توقعات المقاصة",headers:["الفترة","من","الى","وارد متوقع","صادر متوقع","صافي الفترة","صافي تراكمي","رصيد متوقع"],
+    {name:"توقعات المقاصة",headers:["الفترة","من","إلى","وارد متوقع","صادر متوقع","صافي الفترة","صافي تراكمي","رصيد متوقع"],
       rows:[...fc.weekly.map(w=>[w.label,xDate(w.from),xDate(w.to),w.inflow,w.outflow,w.net,w.cumulativeNet,w.projectedBalance]),
         ["الإجمالي خلال 90 يوما",xDate(fc.asOf),xDate(addDays(fc.asOf,89)),fc.totalIn,fc.totalOut,fc.totalNet,fc.totalNet,fc.finalProjected],
         ["خارج الأجل (بعد 90 يوما)","","",fc.beyondIn,fc.beyondOut,fc.beyondIn-fc.beyondOut,"",""],
@@ -952,21 +981,21 @@ function buildExcelXml(list,asOf,openingBalance){
 
 const SEED = {"asOf":"2026-12-26","openingBalance":0,"cheques":[
 {"id":"R-01","type":"received","no":"884120","bank":"بنك الواحة","party":"شركة الأفق للتجارة","issue":"2026-11-02","due":"2027-01-15","amount":85000,"invoice":"INV-S-301","status":"received","statusDate":"2026-11-02","note":"شيك آجل محفوظ بالخزنة — SAMPLE","replacement":"","allocation":"INV-S-301:60000;INV-S-302:25000"},
-{"id":"R-02","type":"received","no":"884135","bank":"بنك الواحة","party":"شركة الأفق للتجارة","issue":"2026-12-01","due":"2026-12-30","amount":42000,"invoice":"INV-S-318","status":"received","statusDate":"2026-12-01","note":"يُودع قبل الاستحقاق بيوم عمل","replacement":"","allocation":"INV-S-318:30000"},
-{"id":"R-03","type":"received","no":"771902","bank":"بنك الشروق","party":"مؤسسة الربيع للأغذية","issue":"2026-11-20","due":"2026-12-20","amount":36500,"invoice":"INV-S-322","status":"received","statusDate":"2026-11-20","note":"تجاوز الاستحقاق ولم يُودع بعد — اتصال بالعميل","replacement":""},
-{"id":"R-04","type":"received","no":"771915","bank":"بنك الشروق","party":"مؤسسة الربيع للأغذية","issue":"2026-12-10","due":"2026-12-24","amount":28000,"invoice":"INV-S-331","status":"deposited","statusDate":"2026-12-24","note":"أُودع للتحصيل وفي انتظار الإضافة","replacement":"","clearingAccount":"شيكات تحت التحصيل","clearingDue":"2026-12-28","allocation":"INV-S-331:28000"},
+{"id":"R-02","type":"received","no":"884135","bank":"بنك الواحة","party":"شركة الأفق للتجارة","issue":"2026-12-01","due":"2026-12-30","amount":42000,"invoice":"INV-S-318","status":"received","statusDate":"2026-12-01","note":"يودع قبل الاستحقاق بيوم عمل","replacement":"","allocation":"INV-S-318:30000"},
+{"id":"R-03","type":"received","no":"771902","bank":"بنك الشروق","party":"مؤسسة الربيع للأغذية","issue":"2026-11-20","due":"2026-12-20","amount":36500,"invoice":"INV-S-322","status":"received","statusDate":"2026-11-20","note":"تجاوز الاستحقاق ولم يودع بعد — اتصال بالعميل","replacement":""},
+{"id":"R-04","type":"received","no":"771915","bank":"بنك الشروق","party":"مؤسسة الربيع للأغذية","issue":"2026-12-10","due":"2026-12-24","amount":28000,"invoice":"INV-S-331","status":"deposited","statusDate":"2026-12-24","note":"أودع للتحصيل وفي انتظار الإضافة","replacement":"","clearingAccount":"شيكات تحت التحصيل","clearingDue":"2026-12-28","allocation":"INV-S-331:28000"},
 {"id":"R-05","type":"received","no":"552310","bank":"بنك الوادي","party":"متاجر المدينة الحديثة","issue":"2026-10-15","due":"2026-11-15","amount":54000,"invoice":"INV-S-270","status":"cleared","statusDate":"2026-11-16","note":"تم التحصيل والإضافة","replacement":""},
 {"id":"R-06","type":"received","no":"552388","bank":"بنك الوادي","party":"متاجر المدينة الحديثة","issue":"2026-12-05","due":"2027-01-05","amount":61500,"invoice":"INV-S-340","status":"received","statusDate":"2026-12-05","note":"","replacement":""},
 {"id":"R-07","type":"received","no":"330741","bank":"بنك الرمال","party":"مجموعة التلال للتوزيع","issue":"2026-11-01","due":"2026-12-01","amount":47000,"invoice":"INV-S-285","status":"bounced","statusDate":"2026-12-02","note":"مرتجع — تم الاتفاق على شيك بديل","replacement":"330755","followUpDate":"2026-12-28"},
 {"id":"R-08","type":"received","no":"330755","bank":"بنك الرمال","party":"مجموعة التلال للتوزيع","issue":"2026-12-03","due":"2027-01-03","amount":47000,"invoice":"INV-S-285","status":"received","statusDate":"2026-12-03","note":"بديل عن الشيك المرتجع 330741","replacement":"330741"},
 {"id":"R-09","type":"received","no":"910204","bank":"بنك الواحة","party":"شركة الساحل للضيافة","issue":"2026-09-20","due":"2026-10-20","amount":96000,"invoice":"INV-S-240","status":"cleared","statusDate":"2026-10-21","note":"تم التحصيل والإضافة","replacement":""},
 {"id":"R-10","type":"received","no":"910260","bank":"بنك الواحة","party":"شركة الساحل للضيافة","issue":"2026-12-15","due":"2027-01-20","amount":78000,"invoice":"INV-S-352","status":"received","statusDate":"2026-12-15","note":"","replacement":""},
-{"id":"R-11","type":"received","no":"664018","bank":"بنك الشروق","party":"مكتبات المعرفة","issue":"2026-11-10","due":"2026-12-10","amount":19500,"invoice":"INV-S-298","status":"endorsed","statusDate":"2026-11-25","note":"تم التظهير لمورد — SAMPLE","replacement":"","endorsementChain":"مورد التغليف الحديث|ناقل|2026-11-25|مع ضمان","allocation":"INV-S-298:19500"},
+{"id":"R-11","type":"received","no":"664018","bank":"بنك الشروق","party":"مكتبات المعرفة","issue":"2026-11-10","due":"2026-12-10","amount":19500,"invoice":"INV-S-298","status":"endorsed","statusDate":"2026-11-25","note":"تم التظهير لمورد — SAMPLE","replacement":"","endorsementChain":"مورد التغليف الحديث|ناقل|25/11/2026|مع ضمان","allocation":"INV-S-298:19500"},
 {"id":"R-12","type":"received","no":"664030","bank":"بنك الشروق","party":"مكتبات المعرفة","issue":"2026-12-18","due":"2026-12-28","amount":22750,"invoice":"INV-S-358","status":"received","statusDate":"2026-12-18","note":"يستحق هذا الأسبوع","replacement":""},
 {"id":"R-13","type":"received","no":"221540","bank":"بنك الوادي","party":"شركة البرج للإلكترونيات","issue":"2026-09-01","due":"2026-10-01","amount":33000,"invoice":"INV-S-255","status":"bounced","statusDate":"2026-10-03","note":"مرتجع — في انتظار شيك بديل أو تحويل","replacement":"","followUpDate":"2026-12-10"},
 {"id":"R-14","type":"received","no":"221601","bank":"بنك الوادي","party":"شركة البرج للإلكترونيات","issue":"2026-12-20","due":"2027-02-01","amount":51200,"invoice":"INV-S-366","status":"received","statusDate":"2026-12-20","note":"","replacement":""},
-{"id":"R-15","type":"received","no":"448812","bank":"بنك الرمال","party":"مطاعم الحديقة","issue":"2026-11-28","due":"2026-12-26","amount":16400,"invoice":"INV-S-333","status":"deposited","statusDate":"2026-12-26","note":"أُودع اليوم — SAMPLE","replacement":"","clearingAccount":"شيكات تحت التحصيل","clearingDue":"2026-12-29"},
-{"id":"R-16","type":"received","no":"448830","bank":"بنك الرمال","party":"مطاعم الحديقة","issue":"2026-12-12","due":"2027-01-12","amount":24900,"invoice":"INV-S-345","status":"cancelled","statusDate":"2026-12-19","note":"أُلغي واستُبدل بتحويل بنكي","replacement":""},
+{"id":"R-15","type":"received","no":"448812","bank":"بنك الرمال","party":"مطاعم الحديقة","issue":"2026-11-28","due":"2026-12-26","amount":16400,"invoice":"INV-S-333","status":"deposited","statusDate":"2026-12-26","note":"أودع اليوم — SAMPLE","replacement":"","clearingAccount":"شيكات تحت التحصيل","clearingDue":"2026-12-29"},
+{"id":"R-16","type":"received","no":"448830","bank":"بنك الرمال","party":"مطاعم الحديقة","issue":"2026-12-12","due":"2027-01-12","amount":24900,"invoice":"INV-S-345","status":"cancelled","statusDate":"2026-12-19","note":"ألغي واستبدل بتحويل بنكي","replacement":""},
 {"id":"R-17","type":"received","no":"119377","bank":"بنك الواحة","party":"شركة الأفق للتجارة","issue":"2026-08-15","due":"2026-09-15","amount":60000,"invoice":"INV-S-210","status":"cleared","statusDate":"2026-09-16","note":"تم التحصيل والإضافة","replacement":""},
 {"id":"R-18","type":"received","no":"119402","bank":"بنك الواحة","party":"شركة النور للتوريدات","issue":"2026-12-22","due":"2026-12-31","amount":38900,"invoice":"INV-S-370","status":"received","statusDate":"2026-12-22","note":"يستحق هذا الأسبوع","replacement":""},
 {"id":"R-19","type":"received","no":"771940","bank":"بنك الشروق","party":"مؤسسة الربيع للأغذية","issue":"2026-10-20","due":"2026-11-20","amount":18600,"invoice":"INV-S-276","status":"bounced","statusDate":"2026-11-22","note":"مرتجع — وعد بسداد جزئي ومتابعة أسبوعية — SAMPLE","replacement":"","followUpDate":"2026-12-20"},
@@ -978,9 +1007,9 @@ const SEED = {"asOf":"2026-12-26","openingBalance":0,"cheques":[
 {"id":"I-06","type":"issued","no":"500106","bank":"بنك الواحة","party":"شركة النظافة الشاملة","issue":"2026-11-01","due":"2026-12-01","amount":14200,"invoice":"PUR-S-341","status":"bounced","statusDate":"2026-12-21","note":"مرتجع — تسوية فورية مع المورد ومراجعة الرصيد","replacement":"","followUpDate":"2026-12-29"},
 {"id":"I-07","type":"issued","no":"500107","bank":"بنك الواحة","party":"مؤسسة الأثاث المكتبي","issue":"2026-09-10","due":"2026-10-10","amount":72000,"invoice":"PUR-S-310","status":"cleared","statusDate":"2026-10-11","note":"تم الصرف","replacement":""},
 {"id":"I-08","type":"issued","no":"500108","bank":"بنك الواحة","party":"شركة الاتصالات التجارية","issue":"2026-12-22","due":"2027-02-10","amount":21300,"invoice":"PUR-S-438","status":"issued","statusDate":"2026-12-22","note":"","replacement":""},
-{"id":"I-09","type":"issued","no":"500109","bank":"بنك الواحة","party":"مورد التغليف الحديث","issue":"2026-11-25","due":"2026-12-24","amount":29800,"invoice":"PUR-S-402","status":"presented","statusDate":"2026-12-24","note":"قُدم للصرف وفي انتظار الخصم","replacement":"","clearingAccount":"شيكات صادرة تحت المقاصة","clearingDue":"2026-12-28","allocation":"PUR-S-402:29800"},
+{"id":"I-09","type":"issued","no":"500109","bank":"بنك الواحة","party":"مورد التغليف الحديث","issue":"2026-11-25","due":"2026-12-24","amount":29800,"invoice":"PUR-S-402","status":"presented","statusDate":"2026-12-24","note":"قدم للصرف وفي انتظار الخصم","replacement":"","clearingAccount":"شيكات صادرة تحت المقاصة","clearingDue":"2026-12-28","allocation":"PUR-S-402:29800"},
 {"id":"I-10","type":"issued","no":"500110","bank":"بنك الواحة","party":"شركة الألبان المتحدة","issue":"2026-12-05","due":"2027-01-05","amount":36400,"invoice":"PUR-S-415","status":"issued","statusDate":"2026-12-05","note":"","replacement":""},
-{"id":"I-11","type":"issued","no":"500111","bank":"بنك الواحة","party":"مؤسسة الخضار الطازج","issue":"2026-11-05","due":"2026-12-05","amount":11900,"invoice":"PUR-S-375","status":"cancelled","statusDate":"2026-11-06","note":"أُلغي قبل التسليم للمورد","replacement":""},
+{"id":"I-11","type":"issued","no":"500111","bank":"بنك الواحة","party":"مؤسسة الخضار الطازج","issue":"2026-11-05","due":"2026-12-05","amount":11900,"invoice":"PUR-S-375","status":"cancelled","statusDate":"2026-11-06","note":"ألغي قبل التسليم للمورد","replacement":""},
 {"id":"I-12","type":"issued","no":"500112","bank":"بنك الواحة","party":"شركة الصيانة المتكاملة","issue":"2026-08-20","due":"2026-09-20","amount":45500,"invoice":"PUR-S-290","status":"cleared","statusDate":"2026-09-21","note":"تم الصرف","replacement":""}
 ]};
 const KEY = "cheque-register-control-v1";
@@ -1048,7 +1077,7 @@ function render(){
   const cards = [
     ["شيكات واردة قائمة", k.recvOutstanding, k.recvOutstandingN+" شيك (مستلم + مودع)", ""],
     ["وارد يستحق هذا الأسبوع", k.dueThisWeek, k.dueThisWeekN+" شيك خلال 7 أيام", ""],
-    ["متأخر ولم يُودع بعد", k.overdueNotDeposited, k.overdueNotDepositedN+" شيك تجاوز الاستحقاق", k.overdueNotDepositedN?"alert":""],
+    ["متأخر ولم يودع بعد", k.overdueNotDeposited, k.overdueNotDepositedN+" شيك تجاوز الاستحقاق", k.overdueNotDepositedN?"alert":""],
     ["شيكات مرتجعة", k.bouncedValue, k.bouncedN+" شيك — وارد "+fmt(k.bouncedRecv)+" / صادر "+fmt(k.bouncedIss), k.bouncedN?"alert":""],
     ["صادر يستحق خلال 30 يوما", k.issuedDue30, k.issuedDue30N+" شيك — جهز الرصيد", ""],
     ["صافي مركز الشيكات", k.netPosition, "قائم وارد − قائم صادر ("+fmt(k.issOutstanding)+")", ""]
@@ -1063,7 +1092,7 @@ function render(){
       ${c.type==="received"?"من":"إلى"} ${esc(c.party)} · ${fmt(c.amount)} ج.م · استحقاق ${esc(fmtDate(c.due))}
       · ${esc(statusLabel(c))}${c.note?" · "+esc(c.note):""}
       ${c.replacement?" · مرتبط بشيك بديل أو أصلي: "+esc(c.replacement):""}</li>`;
-  }).join("") : `<li>لا تنبيهات عند حتى تاريخ والفلاتر الحالية ✓</li>`;
+  }).join("") : `<li>لا توجد تنبيهات في تاريخ الحساب المختار ومع عوامل التصفية الحالية ✓</li>`;
 
   const buckets = maturityBuckets(list, f.asOf);
   const maxB = Math.max(1, ...buckets.flatMap(b=>[b.received,b.issued]));
@@ -1106,7 +1135,7 @@ function render(){
       <div class="check">سلاسل استبدال<br><strong>${v3.chains.length}</strong></div></div>
      <ul class="attn">
       ${v3.clearing.byAccount.map(g=>`<li>مقاصة ${esc(g.account)}: ${g.n} شيك، وارد ${fmt(g.received)} وصادر ${fmt(g.issued)}${g.overdue?"، تأخر تحصيله أو خصمه "+fmt(g.overdue):""}</li>`).join("")}
-      ${v3.clearing.missing.map(c=>`<li class="soon">شيك ${esc(c.no)} في المقاصة وينقصه حساب الوسيط أو تاريخ الحسم</li>`).join("")}
+      ${v3.clearing.missing.map(c=>`<li class="soon">شيك ${esc(c.no)} في المقاصة وينقصه حساب الوسيط أو تاريخ التحصيل أو الخصم المتوقع</li>`).join("")}
       ${v3.allocationRows.map(x=>`<li>تخصيص شيك ${esc(x.cheque.no)}: مخصص ${fmt(x.allocated)} من ${fmt(x.cheque.amount)}، غير مخصص ${fmt(Math.max(0,x.unallocated))}</li>`).join("")}
       ${v3.endorsementRows.map(x=>`<li>سلسلة تظهير شيك ${esc(x.cheque.no)}: ${x.entries.length?x.entries.map(e=>esc(e.order+". "+e.to+" — "+e.type+(e.date?" "+fmtDate(e.date):"")+(e.guarantee?" — "+e.guarantee:""))).join(" ← "):"غير مسجلة"}</li>`).join("")}
       ${v3.chains.map(ch=>`<li class="${ch.complete?"":"hot"}">سلسلة استبدال ${ch.steps.map(x=>esc(x.no)).join(" ← ")}: مغطى ${fmt(ch.covered)} من ${fmt(ch.original.amount)}، غير مغطى ${fmt(ch.uncovered)}</li>`).join("")}
@@ -1118,8 +1147,8 @@ function render(){
     : fc.weekly.map(w=>[w.label+" ("+fmtDate(w.from)+" إلى "+fmtDate(w.to)+")",w.to,w.inflow,w.outflow,w.net,w.cumulativeNet,w.projectedBalance]);
   $("forecast-body").innerHTML=
     (fc.negative
-      ? `<div class="forecast-warn">تنبيه: الرصيد المتوقع يصير سالبا، وأول تاريخ لذلك ${esc(fmtDate(fc.firstNegativeDate))}. أدنى رصيد متوقع ${fmt(fc.minProjected)} ج.م بتاريخ ${esc(fmtDate(fc.minDate))}.</div>`
-      : `<div class="forecast-ok">لا رصيد متوقع سالب في هذا الأجل. أدنى رصيد متوقع ${fmt(fc.minProjected)} ج.م بتاريخ ${esc(fmtDate(fc.minDate))}، على اساس الرصيد الافتتاحي المدخل ${fmt(fc.openingBalance)} ج.م.</div>`)
+      ? `<div class="forecast-warn">تنبيه: الرصيد المتوقع يصبح سالبا، وأول تاريخ لذلك ${esc(fmtDate(fc.firstNegativeDate))}. أدنى رصيد متوقع ${fmt(fc.minProjected)} ج.م بتاريخ ${esc(fmtDate(fc.minDate))}.</div>`
+      : `<div class="forecast-ok">لا رصيد متوقع سالب في هذا الأجل. أدنى رصيد متوقع ${fmt(fc.minProjected)} ج.م بتاريخ ${esc(fmtDate(fc.minDate))}، على أساس الرصيد الافتتاحي المدخل ${fmt(fc.openingBalance)} ج.م.</div>`)
     +`<div class="checks">
       <div class="check">وارد متوقع في الأجل<br><strong>${fmt(fc.totalIn)} ج.م</strong></div>
       <div class="check">صادر متوقع في الأجل<br><strong>${fmt(fc.totalOut)} ج.م</strong></div>
@@ -1137,7 +1166,7 @@ function render(){
       <td class="num"><strong>${fmt(fc.totalOut)}</strong></td><td class="num"><strong>${fmt(fc.totalNet)}</strong></td>
       <td class="num"><strong>${fmt(fc.totalNet)}</strong></td><td class="num"><strong>${fmt(fc.finalProjected)}</strong></td></tr>`
     +`</tbody></table></div>`
-    +`<p class="sub" style="margin-top:10px">توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك، ولا تشمل اي حركة بنكية اخرى غير شيكات هذا السجل.</p>`;
+    +`<p class="sub" style="margin-top:10px">توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك، ولا تشمل أي حركة بنكية أخرى غير شيكات هذا السجل.</p>`;
 
   const aging=returnedAging(state.cheques,f.asOf);
   $("returned-aging-body").innerHTML=
@@ -1157,10 +1186,10 @@ function render(){
           <td class="num">${fmt(r.uncovered)}</td>
           <td class="num">${esc(r.followUpDate?fmtDate(r.followUpDate):"—")}${r.followUpOverdue?' <span class="pill bad">متأخرة</span>':""}</td></tr>`).join("")
         +`</tbody></table></div>`
-      : `<p class="empty">لا شيكات مرتجعة في السجل عند حتى تاريخ.</p>`);
+      : `<p class="empty">لا توجد شيكات مرتجعة في السجل في تاريخ الحساب المختار.</p>`);
 
   $("register-sub").textContent =
-    `عرض ${list.length} من ${state.cheques.length} شيكا عند حتى تاريخ ${fmtDate(f.asOf)} — مرتبة بتاريخ الاستحقاق.`;
+    `عرض ${list.length} من ${state.cheques.length} شيكا في تاريخ الحساب المختار ${fmtDate(f.asOf)} — مرتبة بتاريخ الاستحقاق.`;
   $("tb-cheques").innerHTML = list.length ? list.map(c=>{
     const next = NEXT_STATUS[c.status];
     const nextLabel = next ? statusLabel({type:c.type,status:next}) : "";
@@ -1279,7 +1308,7 @@ function init(){
     const btn=ev.target.closest("button[data-act]"); if(!btn) return;
     const c=state.cheques.find(x=>x.id===btn.dataset.id); if(!c) return;
     if(btn.dataset.act==="del"){
-      if(!confirm("حذف شيك "+c.no+" نهائيا من هذا السجل التجريبي؟")) return;
+      if(!confirm("حذف شيك "+c.no+" نهائيا من هذا السجل؟")) return;
       state.cheques=state.cheques.filter(x=>x.id!==c.id);
       saveState(); render(); ioMsg("تم حذف الشيك "+c.no);
     } else if(btn.dataset.act==="advance"){
@@ -1316,7 +1345,7 @@ function init(){
   $("btn-export-excel").addEventListener("click", ()=>{
     downloadBlob(new Blob(["\uFEFF"+buildExcelXml(state.cheques,currentFilters().asOf,state.openingBalance||0)],
       {type:"application/vnd.ms-excel;charset=utf-8"}),"cheque-register.xls");
-    ioMsg("تم تصدير تقرير Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/مقاصة وتخصيص/توقعات مقاصة/اعمار مرتجعة/كشوف) ✓");
+    ioMsg("تم تصدير تقرير Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/مقاصة وتخصيص/توقعات مقاصة/أعمار المرتجعة/كشوف) ✓");
   });
   $("btn-backup").addEventListener("click", ()=>{
     downloadBlob(new Blob([JSON.stringify(
@@ -1440,7 +1469,7 @@ function init(){
     $("import-preview").innerHTML='<section class="card"><h2>معاينة الاستيراد — '+esc(fileName)+'</h2>'
       +'<p>شيكات صالحة: <strong>'+result.cheques.length+'</strong> · أخطاء: <strong>'
       +errs.length+'</strong> · تحذيرات: <strong>'+warns.length+'</strong></p>'
-      +(errs.length?'<p><strong>الأخطاء المرقمة (هذه الصفوف ستُتخطى):</strong></p><ol>'
+      +(errs.length?'<p><strong>الأخطاء المرقمة (هذه الصفوف ستتخطى):</strong></p><ol>'
         +errs.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ol>":"")
       +(warns.length?'<p><strong>تحذيرات:</strong></p><ol>'
         +warns.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ol>":"")
@@ -1539,7 +1568,7 @@ function init(){
     }));
   $("btn-print").addEventListener("click", ()=>window.print());
   $("btn-reset").addEventListener("click", ()=>{
-    if(!confirm("تحميل بيانات SAMPLE التجريبية المُعلَمة واستبدال البيانات الحالية؟ نزل نسخة JSON أولا إن احتجتها.")) return;
+    if(!confirm("تحميل بيانات SAMPLE التجريبية المميزة بوضوح واستبدال البيانات الحالية؟ نزل نسخة JSON أولا إن احتجتها.")) return;
     state=JSON.parse(JSON.stringify(SEED)); $("f-asof").value=state.asOf;
     syncForecastControls();
     saveState(); resetForm(); render();
@@ -1549,7 +1578,7 @@ function init(){
     if(!confirm("مسح كل الشيكات نهائيا من هذا المتصفح؟ نزل نسخة JSON أولا إن احتجتها.")) return;
     const typed=prompt("للتأكيد النهائي اكتب: مسح");
     if(typed===null||typed.trim()!=="مسح"){
-      ioMsg("تم إلغاء المسح — لم يُحذف شيء."); return; }
+      ioMsg("تم إلغاء المسح — لم يحذف شيء."); return; }
     state.cheques=[]; state.openingBalance=0; syncForecastControls();
     saveState(); resetForm(); render();
     ioMsg("تم مسح كل البيانات. السجل فارغ وجاهز لبياناتك.");

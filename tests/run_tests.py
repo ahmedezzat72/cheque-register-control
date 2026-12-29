@@ -177,7 +177,7 @@ for token, label in [
     ("نقل الحالة للخطوة التالية", "status transition"),
     ("قائمة المتابعة", "attention list"),
     ("الاستحقاقات بالأسبوع", "maturity calendar"),
-    ("فحوص الفرق صفر", "zero-difference panel"),
+    ("فحوص التوازن (الفرق لازم صفر)", "zero-difference panel"),
 ]:
     check(f"web: {label}", token in html)
 check("web: no external CDN / scripts / stylesheets",

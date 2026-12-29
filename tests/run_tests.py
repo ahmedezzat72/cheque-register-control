@@ -38,7 +38,7 @@ def check(name, cond, detail=""):
         print(f"FAIL  {name} {detail}")
 
 
-# Expected SAMPLE seed KPIs as of 2026-12-26
+# Expected SAMPLE seed KPIs as of 26/12/2026
 EXP = dict(recv_out=507250, recv_out_n=11, iss_out=208250, iss_out_n=6,
            net=299000, due_week=120050, due_week_n=4,
            overdue_not_dep=36500, overdue_not_dep_n=1,
@@ -168,16 +168,16 @@ for token, label in [
     ("https://ahmedezzat72.github.io/", "portfolio link"),
     ("https://github.com/ahmedezzat72", "GitHub link"),
     ("أحمد عزت أحمد", "author name"),
-    ("مظهّر للغير", "endorsement status"),
+    ("مظهر للغير", "endorsement status"),
     ("مرتجع", "bounced status"),
-    ("رابط شيك بديل", "replacement link field"),
+    ("رقم الشيك البديل", "replacement link field"),
     ("المبلغ يجب أن يكون أكبر من صفر", "amount>0 validation"),
     ("تاريخ الاستحقاق قبل تاريخ الإصدار", "due<issue warning"),
     ("فريد على نفس البنك", "unique cheque per bank"),
-    ("تقديم الحالة", "status transition"),
-    ("قائمة الانتباه", "attention list"),
-    ("تقويم الاستحقاق", "maturity calendar"),
-    ("فحوص صفرية", "zero-difference panel"),
+    ("نقل الحالة للخطوة التالية", "status transition"),
+    ("قائمة المتابعة", "attention list"),
+    ("الاستحقاقات بالأسبوع", "maturity calendar"),
+    ("فحوص الفرق صفر", "zero-difference panel"),
 ]:
     check(f"web: {label}", token in html)
 check("web: no external CDN / scripts / stylesheets",
@@ -187,22 +187,22 @@ check("web: zoom not disabled",
 check("web: honest scope (not banking/legal advice)",
       "ليست بيانات شيكات أو بنوك حقيقية" in html and "مشورة مصرفية أو قانونية" in html)
 for token, label in [
-    ("يبدأ فارغًا", "empty start"), ("SAMPLE اختياري", "optional labelled SAMPLE"),
+    ("يبدأ فارغا", "empty start"), ("SAMPLE اختياري", "optional labelled SAMPLE"),
     ("للتأكيد النهائي اكتب: مسح", "wipe double confirmation"),
     ("معاينة الاستيراد", "import preview"), ("الأخطاء المرقمة", "numbered import errors"),
     ("تصدير Excel منسق", "formatted Excel export"), ("نسخة احتياطية JSON", "JSON backup"),
     ("استعادة JSON", "JSON restore"), ("دليل الاستخدام", "Arabic guide"),
     ("قائمة الاستحقاقات", "maturity print report"), ("تقرير الشيكات المرتجعة", "bounced report"),
-    ("كشوف البنوك", "bank statements"), ("كشوف الأطراف", "party statements"),
-    ("الإصدار 4 — 2026-12-29", "v4 version note"),
+    ("ملخص البنوك", "bank statements"), ("ملخص الأطراف", "party statements"),
+    ("الإصدار 4 — 29/12/2026", "v4 version note"),
     ("توقعات حركة البنك من المقاصة", "clearing forecast section"),
-    ("اعمار متابعة الشيكات المرتجعة", "returned aging section"),
+    ("أعمار متابعة الشيكات المرتجعة", "returned aging section"),
     ("رصيد بنكي افتتاحي (يدخله المستخدم، اختياري)", "opening balance input"),
     ("موعد المتابعة القادم (اختياري)", "follow-up date field"),
     ("توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك", "forecast not a guarantee"),
-    ("ادنى رصيد متوقع", "lowest projected balance"),
-    ("متابعة متاخرة عن موعدها", "overdue follow-up flag"),
-    ("وسيط المقاصة", "clearing suspense"), ("غير مخصص", "unallocated"),
+    ("أدنى رصيد متوقع", "lowest projected balance"),
+    ("متابعة متأخرة عن موعدها", "overdue follow-up flag"),
+    ("الحساب الوسيط للمقاصة", "clearing suspense"), ("غير مخصص", "unallocated"),
     ("سلسلة التظهير", "endorsement chain"), ("سلسلة استبدال", "replacement chain"),
     ("غير مضمونة الحفظ", "local data warning"),
 ]:
@@ -301,7 +301,7 @@ console.log(JSON.stringify({{k,
     order:agingSeed.rows.map(r=>r.cheque.no),ages:agingSeed.rows.map(r=>r.ageDays),
     covered:agingSeed.covered,uncovered:agingSeed.uncovered,
     overdueN:agingSeed.overdueFollowUps.length}},
-  attnFollow:attn.filter(a=>a.text.includes("متابعة متاخرة")).length,
+  attnFollow:attn.filter(a=>a.text.includes("متابعة متأخرة")).length,
   backup4Version:backup4.version,restored4Opening:restored4.openingBalance,
   restored4Follow:(restored4.cheques.find(c=>c.id==="R-13")||{{}}).followUpDate,
   restored3Ok:restored3.ok,restored3Opening:restored3.openingBalance,
@@ -310,10 +310,10 @@ console.log(JSON.stringify({{k,
   followImport:{{n:followImport.cheques.length,
     follow:followImport.cheques[0]&&followImport.cheques[0].followUpDate}},
   excelForecast:excelXml.includes("توقعات المقاصة"),
-  excelAging:excelXml.includes("اعمار المرتجعة"),
+  excelAging:excelXml.includes("أعمار المرتجعة"),
   excelFilter:excelXml.includes("AutoFilter"),
   excelRtl:excelXml.includes("DisplayRightToLeft"),
-  excelTotals:excelXml.includes("الاجمالي خلال 90 يوما"),v3clearR:v3.clearing.received,v3clearI:v3.clearing.issued,v3alloc:v3.allocated,v3unalloc:v3.unallocated,v3chains:v3.chains.map(c=>[c.original.no,c.covered,c.uncovered]),overAllocErr:overAlloc.errors.length,endo2:endo2.entries.map(e=>e.type), diffs:checks.map(c=>c.diff),
+  excelTotals:excelXml.includes("الإجمالي خلال 90 يوما"),v3clearR:v3.clearing.received,v3clearI:v3.clearing.issued,v3alloc:v3.allocated,v3unalloc:v3.unallocated,v3chains:v3.chains.map(c=>[c.original.no,c.covered,c.uncovered]),overAllocErr:overAlloc.errors.length,endo2:endo2.entries.map(e=>e.type), diffs:checks.map(c=>c.diff),
   bucketRecv:buckets.reduce((t,b)=>t+b.received,0),
   bucketIss:buckets.reduce((t,b)=>t+b.issued,0),
   attnHot:attn.filter(a=>a.level==="hot").length, attnTotal:attn.length,
@@ -322,7 +322,24 @@ console.log(JSON.stringify({{k,
   arOk:arImport.cheques.length, arErrors:arImport.errors, arWarnings:arImport.warnings.length,
   enOk:enImport.cheques.length, restoredOk:restored.ok, restoredN:restored.cheques.length,
   badBackupOk:badBackup.ok, excelSheets:(excelXml.match(/<Worksheet /g)||[]).length,
-  excelHasBounced:excelXml.includes("المرتجعة"), transitions}}));
+  excelHasBounced:excelXml.includes("المرتجعة"), transitions,
+  fmtD:fmtDate("2026-12-31"), parseDmy:parseDateLoose("31/12/2026"),
+  parseIso:parseDateLoose("2026-12-31"), parseSerial:parseDateLoose(46023),
+  parseBad:parseDateLoose("31/02/2026"),
+  excelDateTime:excelXml.includes('ss:Type="DateTime">2026-')&&excelXml.includes('ss:Format="dd/mm/yyyy"'),
+  excelNoIsoText:!excelXml.includes('ss:Type="String">2026-12-26'),
+  csvDmy:csv.includes("/12/2026")&&!csv.includes("2026-12-"),
+  rt:(()=>{{ const part=excelXml.split('<Worksheet ss:Name="الشيكات">')[1].split("</Worksheet>")[0];
+    const rows=[...part.matchAll(/<Row[^>]*>(.*?)<\/Row>/g)].map(r=>
+      [...r[1].matchAll(/<Data[^>]*>([^<]*)<\/Data>/g)].map(c=>c[1]
+        .replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&")));
+    const res=rowsToCheques(rows);
+    const before=SEED.cheques.reduce((s,c)=>s+c.amount,0);
+    const after=res.cheques.reduce((s,c)=>s+c.amount,0);
+    const outB=SEED.cheques.filter(isOutstanding).reduce((s,c)=>s+(c.type==="received"?c.amount:-c.amount),0);
+    const outA=res.cheques.filter(isOutstanding).reduce((s,c)=>s+(c.type==="received"?c.amount:-c.amount),0);
+    return {{n:res.cheques.length,errors:res.errors,before,after,outB,outA,
+      firstDue:(res.cheques.find(c=>c.no==="884120")||{{}}).due}}; }})()}}));
 """
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
         fh.write(script)
@@ -440,6 +457,20 @@ else:
 # ---------------------------------------------------------------------- CSV
 with open(ROOT / "sample-data.csv", encoding="utf-8") as fh:
     rows = list(csv.DictReader(fh))
+check("dates DD/MM/YYYY display + parse DMY/ISO/serial, invalid rejected",
+      res["fmtD"]=="31/12/2026" and res["parseDmy"]=="2026-12-31"
+      and res["parseIso"]=="2026-12-31" and res["parseSerial"]=="2026-01-01"
+      and res["parseBad"]=="", str(res))
+check("Excel export real DateTime dd/mm/yyyy, CSV dates DD/MM/YYYY",
+      res["excelDateTime"] and res["excelNoIsoText"] and res["csvDmy"], str(res))
+check("REAL round-trip exported الشيكات sheet re-import totals equal",
+      res["rt"]["n"]==31 and not res["rt"]["errors"]
+      and res["rt"]["before"]==res["rt"]["after"]
+      and res["rt"]["outB"]==res["rt"]["outA"]==299000
+      and res["rt"]["firstDue"]=="2027-01-15", str(res["rt"]))
+print("ROUNDTRIP cheque n=%s totalBefore=%s totalAfter=%s netOutstanding=%s"
+      % (res["rt"]["n"], res["rt"]["before"], res["rt"]["after"], res["rt"]["outA"]))
+
 check("CSV header columns",
       list(rows[0].keys()) == ["id", "type", "cheque_no", "bank", "party", "issue_date",
                                "due_date", "amount_egp", "invoice_ref", "status",
@@ -453,8 +484,8 @@ check("CSV matches web seed row by row",
           and float(csv_by_id[c["id"]]["amount_egp"]) == c["amount"]
           and csv_by_id[c["id"]]["status"] == c["status"]
           and csv_by_id[c["id"]]["type"] == c["type"]
-          and csv_by_id[c["id"]]["due_date"] == c["due"]
-          and csv_by_id[c["id"]]["follow_up_date"] == c.get("followUpDate", "")
+          and csv_by_id[c["id"]]["due_date"] == date.fromisoformat(c["due"]).strftime("%d/%m/%Y")
+          and csv_by_id[c["id"]]["follow_up_date"] == (date.fromisoformat(c["followUpDate"]).strftime("%d/%m/%Y") if c.get("followUpDate") else "")
           for c in cheques))
 check("CSV outstanding totals match",
       sum(float(r["amount_egp"]) for r in rows
@@ -467,8 +498,8 @@ from openpyxl import load_workbook
 
 wb = load_workbook(ROOT / "cheque-register-control.xlsx")
 expected_sheets = ["شرح", "إعدادات", "سجل الشيكات الواردة", "سجل الشيكات الصادرة",
-                   "تقويم الاستحقاق", "لوحة المتابعة", "مقاصة وتخصيص",
-                   "توقعات المقاصة", "اعمار المرتجعة", "فحوصات"]
+                   "الاستحقاقات بالأسبوع", "لوحة المتابعة", "مقاصة وتخصيص",
+                   "توقعات المقاصة", "أعمار المرتجعة", "فحوصات"]
 check("workbook 10 sheets in order", wb.sheetnames == expected_sheets, str(wb.sheetnames))
 check("workbook no external links", not getattr(wb, "_external_links", []))
 for name in expected_sheets:
@@ -477,8 +508,8 @@ for name in expected_sheets:
           ws.sheet_view.rightToLeft is True
           and str(ws.page_setup.paperSize) == str(ws.PAPERSIZE_A4)
           and ws.page_setup.fitToWidth == 1 and bool(ws.print_area))
-for name in ["سجل الشيكات الواردة", "سجل الشيكات الصادرة", "تقويم الاستحقاق",
-             "لوحة المتابعة", "توقعات المقاصة", "اعمار المرتجعة", "فحوصات"]:
+for name in ["سجل الشيكات الواردة", "سجل الشيكات الصادرة", "الاستحقاقات بالأسبوع",
+             "لوحة المتابعة", "توقعات المقاصة", "أعمار المرتجعة", "فحوصات"]:
     check(f"freeze panes: {name}", wb[name].freeze_panes == "A4")
 
 dash = wb["لوحة المتابعة"]
@@ -492,7 +523,7 @@ checks_ws = wb["فحوصات"]
 check_formulas = [str(checks_ws.cell(r, 2).value or "") for r in range(4, 14)]
 check("10 zero-check formulas present",
       len(check_formulas) == 10 and all(f.startswith("=") for f in check_formulas))
-cal = wb["تقويم الاستحقاق"]
+cal = wb["الاستحقاقات بالأسبوع"]
 check("maturity calendar formulas present",
       all(str(cal.cell(r, 2).value or "").startswith("=") for r in range(4, 11))
       and "SUMIFS" in str(cal.cell(4, 2).value))
@@ -525,7 +556,7 @@ check("workbook forecast weekly formulas + min/warning formulas",
       and "SUMIFS" in str(fc_ws.cell(4, 4).value)
       and str(fc_ws["D20"].value).startswith("=MIN(")
       and "INDEX" in str(fc_ws["D21"].value))
-ag_ws = wb["اعمار المرتجعة"]
+ag_ws = wb["أعمار المرتجعة"]
 check("workbook aging bucket formulas live from registers",
       all(str(ag_ws.cell(r, 3).value or "").startswith("=") for r in range(4, 8))
       and "SUMIFS" in str(ag_ws.cell(4, 3).value)
@@ -560,7 +591,7 @@ if soffice:
             diffs = [rchecks.cell(r, 2).value for r in range(4, 14)]
             check("LibreOffice zero-check cells all = 0",
                   all(v is not None and abs(v) < 0.005 for v in diffs), str(diffs))
-            rcal = rwb["تقويم الاستحقاق"]
+            rcal = rwb["الاستحقاقات بالأسبوع"]
             rv3 = rwb["مقاصة وتخصيص"]
             check("LibreOffice v3 clearing checks zero + allocation totals",
                   abs(rv3["D18"].value or 0) < 0.005 and abs(rv3["D19"].value or 0) < 0.005
@@ -575,7 +606,7 @@ if soffice:
                   and str(rfc["D21"].value)[:10] == "2027-01-01",
                   str([rfc["D17"].value, rfc["E17"].value, rfc["H17"].value,
                        rfc["D20"].value, rfc["D21"].value]))
-            rag = rwb["اعمار المرتجعة"]
+            rag = rwb["أعمار المرتجعة"]
             check("LibreOffice aging buckets + zero checks",
                   [rag.cell(r, 2).value for r in range(4, 8)] == [1, 1, 1, 1]
                   and [rag.cell(r, 3).value for r in range(4, 8)] == [14200, 47000, 18600, 33000]
@@ -598,8 +629,8 @@ check("preview labelled illustration, not screenshot",
 for token in ["507,250", "208,250", "112,800", "299,000", "120,050", "64,500"]:
     check(f"preview shows {token}", token in preview)
 for token in ["507,250", "208,250", "299,000", "120,050", "36,500", "112,800",
-              "456,050", "65,800", "157,150", "الإصدار 4 — 2026-12-29", "وسيط المقاصة", "سلسلة التظهير",
-              "توقعات المقاصة", "اعمار المرتجعة", "ليست ضمانا من البنك", "cheque-register-control",
+              "456,050", "65,800", "157,150", "الإصدار 4 — 29/12/2026", "الحساب الوسيط للمقاصة", "سلسلة التظهير",
+              "توقعات المقاصة", "أعمار المرتجعة", "ليست ضمانا من البنك", "cheque-register-control",
               "https://ahmedezzat72.github.io/", "https://github.com/ahmedezzat72",
               "أحمد عزت أحمد", "python3 tests/run_tests.py", "build_workbook.py"]:
     check(f"README contains {token}", token in readme)
@@ -619,12 +650,12 @@ blob = html + readme + preview
 hits = [w for w in forbidden if re.search(w, blob, re.I)]
 check("no forbidden claims (tools/salary/location/tax/close)", not hits, str(hits))
 
-v4_phrases = ["توقعات حركة البنك من المقاصة", "اعمار متابعة الشيكات المرتجعة",
+v4_phrases = ["توقعات حركة البنك من المقاصة", "أعمار متابعة الشيكات المرتجعة",
               "رصيد بنكي افتتاحي (يدخله المستخدم، اختياري)",
               "موعد المتابعة القادم (اختياري)",
               "توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك",
-              "ادنى رصيد متوقع", "متابعة متاخرة عن موعدها",
-              "اكثر من 60 يوما", "مغطى ببديل", "غير مغطى ببديل"]
+              "أدنى رصيد متوقع", "متابعة متأخرة عن موعدها",
+              "أكثر من 60 يوما", "مغطى ببديل", "غير مغطى ببديل"]
 check("v4 added Arabic phrases present with no shadda",
       all(ph in html + readme and "\u0651" not in ph for ph in v4_phrases))
 check("no salary/price/hours/location exclusions in v4 surfaces",

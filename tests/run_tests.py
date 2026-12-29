@@ -9,7 +9,10 @@ and a forbidden-claims scan. v4: clearing forecast bucketing by expected
 bank date, running net / projected balance / minimum, negative warning,
 returned aging buckets and boundaries, replaced vs uncovered without
 double counting, overdue follow-up flags, backup v4 + v3 migration,
-forecast/aging export sheets, and no shadda in added Arabic.
+forecast/aging export sheets, and no shadda in added Arabic. v4 custody
+add-on: custody/handover parsing, deposit batches per bank/date with zero
+diff, party risk bounce rate, duplicate numbers across banks, dark theme,
+Home-first workbook with back-to-home links and guide last.
 """
 import csv
 import json
@@ -272,9 +275,32 @@ const backup4=makeBackup(SEED.cheques,SEED.asOf,12345);
 const restored4=validateBackup(JSON.parse(JSON.stringify(backup4)));
 const v3data=JSON.parse(JSON.stringify(backup4));
 v3data.version=3; delete v3data.openingBalance;
-v3data.cheques.forEach(c=>{{delete c.followUpDate;}});
+v3data.cheques.forEach(c=>{{delete c.followUpDate;delete c.custody;delete c.handoverLog;delete c.depositBatch;delete c.depositDate;}});
 const restored3=validateBackup(v3data);
 const oldCsv=parseCsv("id,type,cheque_no,bank,party,issue_date,due_date,amount_egp,invoice_ref,status,status_date,follow_up_note,replacement_link,clearing_account,clearing_due,allocation,endorsement_chain\\nX,received,1,ب,ع,2026-12-01,2026-12-31,100,,received,2026-12-01,,,,,,\\n");
+const custSeed=custodySummary(SEED.cheques);
+const depSeed=depositBatches(SEED.cheques);
+const riskSeed=partyRisk(SEED.cheques);
+const dupSeed=duplicateNumbers(SEED.cheques);
+const dupSynth=duplicateNumbers([
+ {{id:"D1",type:"received",no:"100",bank:"بنك أ",party:"ع",amount:10,status:"received"}},
+ {{id:"D2",type:"issued",no:"100",bank:"بنك ب",party:"م",amount:20,status:"issued"}},
+ {{id:"D3",type:"received",no:"200",bank:"بنك أ",party:"ع",amount:30,status:"received"}}]);
+const handOk=parseHandovers("24/12/2026|الخزنة|مندوب البنك|قسيمة;26/12/2026|مندوب البنك|البنك|");
+const handBad=parseHandovers("2026-13-40|الخزنة|;ناقص");
+const custWarn=validateCheque({{type:"received",no:"777001",bank:"بنك جديد",party:"ع",
+  issue:"2026-12-01",due:"2026-12-31",amount:100,status:"received",statusDate:"2026-12-01"}},
+  SEED.cheques,null);
+const crossWarn=validateCheque({{type:"received",no:"884120",bank:"بنك مختلف تماما",party:"ع",
+  issue:"2026-12-01",due:"2026-12-31",amount:100,status:"received",statusDate:"2026-12-01",
+  custody:"خزنة"}},SEED.cheques,null);
+const batchWarn=validateCheque({{type:"issued",no:"777002",bank:"بنك جديد",party:"م",
+  issue:"2026-12-01",due:"2026-12-31",amount:100,status:"issued",statusDate:"2026-12-01",
+  depositBatch:"DEP-X"}},SEED.cheques,null);
+const custodyImport=rowsToCheques([
+  ["النوع","رقم الشيك","البنك","الطرف","تاريخ الإصدار","تاريخ الاستحقاق","المبلغ","الحالة","مكان الحفظ","رقم دفعة الايداع","تاريخ الايداع"],
+  ["وارد","555","بنك أ","عميل أ","2026-12-01","2026-12-31","1000","مودع بالبنك","بنك أ","DEP-1","2026-12-24"],
+  ["وارد","556","بنك أ","عميل ب","2026-12-01","2026-12-31","1000","مستلم","","","31/02/2026"]]);
 const followImport=rowsToCheques([
   ["النوع","رقم الشيك","البنك","الطرف","تاريخ الإصدار","تاريخ الاستحقاق","المبلغ","الحالة","موعد المتابعة القادم"],
   ["وارد","777","بنك أ","عميل أ","2026-12-01","2026-12-31","1000","مرتجع","2026-12-20"]]);
@@ -309,6 +335,28 @@ console.log(JSON.stringify({{k,
   oldCsvFollow:oldCsv[0].followUpDate,
   followImport:{{n:followImport.cheques.length,
     follow:followImport.cheques[0]&&followImport.cheques[0].followUpDate}},
+  custSeed:{{heldN:custSeed.heldN,heldTotal:custSeed.heldTotal,
+    missingN:custSeed.missing.length,missingTotal:custSeed.missingTotal,
+    missingNo:custSeed.missing[0]&&custSeed.missing[0].no,
+    handovers:custSeed.handovers.length,
+    locations:custSeed.locations.map(g=>[g.location,g.n,g.total])}},
+  depSeed:{{batches:depSeed.batches.map(g=>[g.batch,g.bank,g.depositDate,g.n,g.total]),
+    batchTotal:depSeed.batchTotal,eligibleTotal:depSeed.eligibleTotal,
+    unbatchedTotal:depSeed.unbatchedTotal,diff:depSeed.diff}},
+  riskTop:riskSeed.slice(0,3).map(g=>[g.party,g.type,g.open,g.bounced,
+    g.bounceRate==null?null:Math.round(g.bounceRate*10)/10,g.exposure]),
+  riskBarj:(()=>{{const g=riskSeed.find(x=>x.party==="شركة البرج للإلكترونيات");
+    return g&&[g.open,g.bounced,g.settled,g.bounceRate,g.exposure];}})(),
+  dupSeedN:dupSeed.length,dupSynth:dupSynth.map(d=>[d.no,d.banks.length]),
+  handOk:handOk.entries.map(e=>[e.date,e.from,e.to]),handBadErr:handBad.errors.length,
+  custWarn:custWarn.warnings,crossWarn:crossWarn.warnings,batchWarn:batchWarn.warnings,
+  custodyImport:{{n:custodyImport.cheques.length,errors:custodyImport.errors,
+    batch:custodyImport.cheques[0]&&custodyImport.cheques[0].depositBatch,
+    depDate:custodyImport.cheques[0]&&custodyImport.cheques[0].depositDate,
+    custody:custodyImport.cheques[0]&&custodyImport.cheques[0].custody}},
+  restored3Custody:(restored3.cheques.find(c=>c.id==="R-01")||{{}}).custody,
+  restored4Batch:(restored4.cheques.find(c=>c.id==="R-04")||{{}}).depositBatch,
+  excelCustody:excelXml.includes("حيازة ودفعات وخطر"),
   excelForecast:excelXml.includes("توقعات المقاصة"),
   excelAging:excelXml.includes("أعمار المرتجعة"),
   excelFilter:excelXml.includes("AutoFilter"),
@@ -369,14 +417,15 @@ console.log(JSON.stringify({{k,
         check("JS Arabic-header import: 2 valid, duplicate+due rows numbered errors",
               res["arOk"] == 2 and len(res["arErrors"]) == 2
               and all(e.startswith("صف ") for e in res["arErrors"]), str(res))
-        check("JS import replacement-link warning kept",
-              res["arWarnings"] == 1, str(res))
+        check("JS import warnings kept (custody missing + replacement link)",
+              res["arWarnings"] == 2, str(res))
         check("JS English-header import", res["enOk"] == 1, str(res))
         check("JS JSON backup/restore round-trip + foreign backup rejected",
               res["restoredOk"] is True and res["restoredN"] == len(cheques)
               and res["badBackupOk"] is False, str(res))
-        check("JS formatted Excel export 8 sheets incl bounced",
-              res["excelSheets"] == 8 and res["excelHasBounced"] is True, str(res))
+        check("JS formatted Excel export 9 sheets incl bounced + custody",
+              res["excelSheets"] == 9 and res["excelHasBounced"] is True
+              and res["excelCustody"] is True, str(res))
         fcs = res["fcSynth"]
         check("JS forecast expected date: clearingDue preferred, due fallback, cleared excluded",
               fcs["expDep"] == "2026-12-28" and fcs["expRecv"] == "2026-12-20"
@@ -441,6 +490,42 @@ console.log(JSON.stringify({{k,
         check("JS v3 allocation + unallocated", res["v3alloc"]==232300 and res["v3unalloc"]==16000, str(res))
         check("JS v3 replacement chains no double count", res["v3chains"]==[["330741",47000,0],["221540",0,33000],["771940",0,18600],["500106",0,14200]], str(res))
         check("JS v3 over-allocation rejected + endorsement types", res["overAllocErr"]>=1 and len(res["endo2"])==2, str(res))
+        check("JS custody summary: held, one missing SAMPLE, handovers, locations",
+              res["custSeed"]["heldN"] == 11 and res["custSeed"]["heldTotal"] == EXP["recv_out"]
+              and res["custSeed"]["missingN"] == 1
+              and res["custSeed"]["missingTotal"] == 36500
+              and res["custSeed"]["missingNo"] == "771902"
+              and res["custSeed"]["handovers"] == 3, str(res["custSeed"]))
+        check("JS deposit batches per bank/date, zero diff, unbatched separated",
+              res["depSeed"]["batches"] == [["DEP-S-01", "بنك الشروق", "2026-12-24", 1, 28000],
+                                            ["DEP-S-02", "بنك الرمال", "2026-12-26", 1, 16400]]
+              and res["depSeed"]["batchTotal"] == 44400
+              and res["depSeed"]["eligibleTotal"] == 254400
+              and res["depSeed"]["unbatchedTotal"] == 210000
+              and abs(res["depSeed"]["diff"]) < 0.005, str(res["depSeed"]))
+        check("JS party risk exposure order + bounce rate of settled",
+              res["riskBarj"] == [51200, 33000, 33000, 100, 84200]
+              and res["riskTop"][0][5] >= res["riskTop"][1][5], str(res["riskTop"]))
+        check("JS duplicate numbers across banks only (seed none, synthetic one)",
+              res["dupSeedN"] == 0 and res["dupSynth"] == [["100", 2]], str(res))
+        check("JS handover log parse + invalid entries rejected",
+              res["handOk"] == [["2026-12-24", "الخزنة", "مندوب البنك"],
+                                ["2026-12-26", "مندوب البنك", "البنك"]]
+              and res["handBadErr"] >= 2, str(res))
+        check("JS custody/cross-bank/batch warnings are warnings not errors",
+              any("بلا مكان حفظ" in w for w in res["custWarn"])
+              and any("بنك مختلف" in w for w in res["crossWarn"])
+              and any("دفعة الايداع للشيكات الواردة فقط" in w for w in res["batchWarn"]),
+              str(res))
+        check("JS Arabic custody/batch import + numbered bad deposit-date error",
+              res["custodyImport"]["n"] == 1
+              and res["custodyImport"]["batch"] == "DEP-1"
+              and res["custodyImport"]["depDate"] == "2026-12-24"
+              and len(res["custodyImport"]["errors"]) == 1
+              and res["custodyImport"]["errors"][0].startswith("صف "), str(res))
+        check("JS backup v4 keeps batch, v3 migration blanks custody fields",
+              res["restored4Batch"] == "DEP-S-01" and res["restored3Custody"] == "",
+              str(res))
         check("JS status transitions legal/illegal",
               res["transitions"] == [True, False, True, False, True], str(res))
     # full-script syntax check
@@ -476,7 +561,8 @@ check("CSV header columns",
                                "due_date", "amount_egp", "invoice_ref", "status",
                                "status_date", "follow_up_note", "replacement_link",
                                "clearing_account", "clearing_due", "allocation", "endorsement_chain",
-                               "follow_up_date"])
+                               "follow_up_date", "custody", "handover_log",
+                               "deposit_batch", "deposit_date"])
 check("CSV row count = web seed", len(rows) == len(cheques))
 csv_by_id = {r["id"]: r for r in rows}
 check("CSV matches web seed row by row",
@@ -497,10 +583,18 @@ check("CSV outstanding totals match",
 from openpyxl import load_workbook
 
 wb = load_workbook(ROOT / "cheque-register-control.xlsx")
-expected_sheets = ["شرح", "إعدادات", "سجل الشيكات الواردة", "سجل الشيكات الصادرة",
+expected_sheets = ["الرئيسية", "إعدادات", "سجل الشيكات الواردة", "سجل الشيكات الصادرة",
                    "الاستحقاقات بالأسبوع", "لوحة المتابعة", "مقاصة وتخصيص",
-                   "توقعات المقاصة", "أعمار المرتجعة", "فحوصات"]
-check("workbook 10 sheets in order", wb.sheetnames == expected_sheets, str(wb.sheetnames))
+                   "توقعات المقاصة", "أعمار المرتجعة", "حيازة ودفعات وخطر",
+                   "فحوصات", "شرح"]
+check("workbook 12 sheets Home first guide last", wb.sheetnames == expected_sheets, str(wb.sheetnames))
+check("workbook Home links to every sheet + back-to-home elsewhere",
+      all(any(c.hyperlink and sheet_name in str(c.hyperlink.location or "")
+              for row in wb["الرئيسية"].iter_rows() for c in row)
+          for sheet_name in expected_sheets[1:])
+      and all(any(c.hyperlink and "الرئيسية" in str(c.hyperlink.location or "")
+                  for row in wb[name].iter_rows() for c in row)
+              for name in expected_sheets[1:]))
 check("workbook no external links", not getattr(wb, "_external_links", []))
 for name in expected_sheets:
     ws = wb[name]
@@ -520,9 +614,9 @@ check("dashboard uses SUMIFS/COUNTIFS",
       sum("SUMIFS" in f for f in dash_formulas) >= 8
       and any("COUNTIFS" in str(dash.cell(r, 3).value or "") for r in range(4, 19)))
 checks_ws = wb["فحوصات"]
-check_formulas = [str(checks_ws.cell(r, 2).value or "") for r in range(4, 14)]
-check("10 zero-check formulas present",
-      len(check_formulas) == 10 and all(f.startswith("=") for f in check_formulas))
+check_formulas = [str(checks_ws.cell(r, 2).value or "") for r in range(4, 16)]
+check("12 zero-check formulas present",
+      len(check_formulas) == 12 and all(f.startswith("=") for f in check_formulas))
 cal = wb["الاستحقاقات بالأسبوع"]
 check("maturity calendar formulas present",
       all(str(cal.cell(r, 2).value or "").startswith("=") for r in range(4, 11))
@@ -588,7 +682,7 @@ if soffice:
                   all(g is not None and abs(g - e) < 0.01 for g, e in zip(got, exp_dash)),
                   str(got))
             rchecks = rwb["فحوصات"]
-            diffs = [rchecks.cell(r, 2).value for r in range(4, 14)]
+            diffs = [rchecks.cell(r, 2).value for r in range(4, 16)]
             check("LibreOffice zero-check cells all = 0",
                   all(v is not None and abs(v) < 0.005 for v in diffs), str(diffs))
             rcal = rwb["الاستحقاقات بالأسبوع"]
@@ -614,6 +708,17 @@ if soffice:
                   and abs(rag["C16"].value or 0) < 0.005
                   and abs(rag["C17"].value or 0) < 0.005,
                   str([[rag.cell(r, c).value for c in range(2, 5)] for r in range(4, 9)]))
+            rcust = rwb["حيازة ودفعات وخطر"]
+            check("LibreOffice custody/batch/risk values + batch zero diff",
+                  abs(rcust["B4"].value - EXP["recv_out"]) < 0.01
+                  and abs(rcust["B5"].value - 36500) < 0.01
+                  and abs(rcust["B6"].value - 254400) < 0.01
+                  and abs(rcust["B7"].value - 44400) < 0.01
+                  and abs(rcust["B8"].value - 210000) < 0.01
+                  and abs(rcust["B9"].value or 0) < 0.005
+                  and abs(rcust["B12"].value - 28000) < 0.01
+                  and abs(rcust["B13"].value - 16400) < 0.01,
+                  str([rcust.cell(r, 2).value for r in range(4, 14)]))
             check("LibreOffice maturity totals reconcile",
                   abs((rcal["B10"].value or -1) - EXP["recv_out"]) < 0.01
                   and abs((rcal["D10"].value or -1) - EXP["iss_out"]) < 0.01
@@ -655,7 +760,11 @@ v4_phrases = ["توقعات حركة البنك من المقاصة", "أعما�
               "موعد المتابعة القادم (اختياري)",
               "توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك",
               "أدنى رصيد متوقع", "متابعة متأخرة عن موعدها",
-              "أكثر من 60 يوما", "مغطى ببديل", "غير مغطى ببديل"]
+              "أكثر من 60 يوما", "مغطى ببديل", "غير مغطى ببديل",
+              "الحيازة ودفعات الايداع وخطر الطرف", "مكان الحفظ / الحيازة الحالية",
+              "سجل التسليم", "رقم دفعة الايداع (وارد فقط)",
+              "فحص دفعات الايداع (الفرق لازم صفر)", "نسبة الارتجاع من المحسوم",
+              "رقم الشيك نفسه موجود على بنك مختلف", "الوضع الداكن"]
 check("v4 added Arabic phrases present with no shadda",
       all(ph in html + readme and "\u0651" not in ph for ph in v4_phrases))
 check("no salary/price/hours/location exclusions in v4 surfaces",

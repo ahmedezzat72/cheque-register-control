@@ -6,8 +6,10 @@ customer-collections aging): received cheques (received -> deposited ->
 cleared / bounced / endorsed / cancelled) and issued cheques (issued ->
 presented -> cleared / bounced / cancelled), maturity calendar, bounced
 follow-up with replacement link, and zero-difference checks. v3: clearing suspense, invoice allocation, endorsement chain, replacement chain. v4: bank clearing forecast (weekly, 90 days,
-opening balance input) and returned-cheque follow-up aging with next
-follow-up date.
+opening balance input), returned-cheque follow-up aging with next
+follow-up date, custody/handover log, deposit batches per bank/date,
+party risk and duplicate-number warning. Home sheet first with links,
+back-to-home on every other sheet, guide last.
 
 Yellow cells = inputs. Blue cells = formulas (SUMIFS / COUNTIFS).
 Spare rows carry guarded formulas so new cheques just work.
@@ -19,6 +21,7 @@ from openpyxl import Workbook
 from openpyxl.formatting.rule import CellIsRule, FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.datavalidation import DataValidation
 
 OUT = Path(__file__).with_name("cheque-register-control.xlsx")
@@ -67,6 +70,16 @@ ISSUED = [
 # v4 SAMPLE extras by cheque id: next follow-up date / expected clearing date
 FOLLOW_UP = {"R-07": date(2026,12,28), "R-13": date(2026,12,10),
              "R-19": date(2026,12,20), "I-06": date(2026,12,29)}
+# v4 custody / handover / deposit-batch SAMPLE extras by cheque id (additive)
+CUSTODY = {cid: "خزنة الفرع الرئيسي — SAMPLE" for cid in
+           ["R-01", "R-02", "R-06", "R-08", "R-10", "R-12", "R-14", "R-18"]}
+CUSTODY.update({"R-04": "بنك الشروق — SAMPLE", "R-15": "بنك الرمال — SAMPLE"})
+HANDOVER = {
+    "R-01": "02/11/2026|العميل|خزنة الفرع الرئيسي|استلام مع الفاتورة",
+    "R-04": "24/12/2026|خزنة الفرع الرئيسي|مندوب البنك|مع قسيمة ايداع",
+    "R-15": "26/12/2026|خزنة الفرع الرئيسي|مندوب البنك|مع قسيمة ايداع"}
+DEPOSIT_BATCH = {"R-04": ("DEP-S-01", date(2026,12,24)),
+                 "R-15": ("DEP-S-02", date(2026,12,26))}
 CLEARING_DUE = {"R-04": date(2026,12,28), "R-15": date(2026,12,29),
                 "I-09": date(2026,12,28)}
 
@@ -99,6 +112,7 @@ MONEY = '#,##0'
 MONEY2 = '#,##0.00'
 DATEFMT = 'dd/mm/yyyy'
 
+HOME = "الرئيسية"
 GUIDE = "شرح"
 SETTINGS = "إعدادات"
 RECV = "سجل الشيكات الواردة"
@@ -108,6 +122,7 @@ DASH = "لوحة المتابعة"
 V3 = "مقاصة وتخصيص"
 FORECAST = "توقعات المقاصة"
 AGING = "أعمار المرتجعة"
+CUSTODY_SHEET = "حيازة ودفعات وخطر"
 CHECKS = "فحوصات"
 
 FIRST, LAST = 4, 63          # register data rows (seed + spare rows)
@@ -135,15 +150,25 @@ def setup_sheet(ws, title, widths, landscape=True, tab=TEAL2):
     ws.print_title_rows = "1:3"
 
 
-def title_block(ws, title, subtitle, last_col):
+def title_block(ws, title, subtitle, last_col, home=False):
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=last_col)
     c = ws.cell(row=1, column=1, value=title)
     c.font, c.fill, c.alignment = TITLE_FONT, TITLE_FILL, RIGHT
     ws.row_dimensions[1].height = 30
-    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=last_col)
+    if last_col > 1:
+        ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=last_col - 1)
     c = ws.cell(row=2, column=1, value=subtitle)
     c.font, c.fill, c.alignment = SUB_FONT, PatternFill("solid", fgColor=GOLD), RIGHT
     ws.row_dimensions[2].height = 20
+    if not home and last_col > 1:
+        link = ws.cell(row=2, column=last_col, value="رجوع للرئيسية")
+        link.hyperlink = Hyperlink(ref=link.coordinate,
+                                   location=f"'{HOME}'!A1",
+                                   display="رجوع للرئيسية")
+        link.font = Font(name="Calibri", bold=True, color="FFFFFF", size=11,
+                         underline="single")
+        link.fill = PatternFill("solid", fgColor=TEAL2)
+        link.alignment = CENTER
 
 
 def header_row(ws, row, headers):
@@ -178,16 +203,18 @@ def add_list_validation(ws, formula, rng):
 def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
     ws = wb.create_sheet(title)
     setup_sheet(ws, title, [9, 13, 15, 27, 13, 13, 15, 14, 14, 13, 34, 14, 15, 13, 30,
-                            14, 14, 15, 13, 14, 14], tab=tab)
+                            14, 14, 15, 13, 14, 14, 24, 34, 16, 14], tab=tab)
     title_block(ws, title,
-                "بيانات SAMPLE خيالية • أصفر = إدخال • أزرق = معادلة • حدث الحالة وتاريخها مع كل خطوة في مراحل الشيك", 21)
+                "بيانات SAMPLE خيالية • أصفر = إدخال • أزرق = معادلة • حدث الحالة وتاريخها مع كل خطوة في مراحل الشيك", 25)
     header_row(ws, 3, ["المعرف", "رقم الشيك", "البنك", party_label, "تاريخ الإصدار",
                        "تاريخ الاستحقاق", "المبلغ (ج.م)", "الفاتورة المرتبطة", "الحالة",
                        "تاريخ الحالة", "ملاحظة متابعة", "رابط بديل/أصل",
                        "مبلغ قائم", "أيام حتى الاستحقاق", "تنبيه",
                        "موعد المتابعة القادم", "تاريخ التحصيل أو الخصم المتوقع",
                        "التاريخ البنكي المتوقع", "أيام منذ الارتجاع",
-                       "مغطى ببديل", "غير مغطى"])
+                       "مغطى ببديل", "غير مغطى", "مكان الحفظ / الحيازة الحالية",
+                       "سجل التسليم (التاريخ|من|الى|ملاحظة؛تسليم اخر)",
+                       "رقم دفعة الايداع (وارد فقط)", "تاريخ الايداع في البنك"])
     out_cond = ",".join(f'$I{{r}}="{s}"' for s in outstanding)
     for r in range(FIRST, LAST + 1):
         row = seed[r - FIRST] if r - FIRST < len(seed) else None
@@ -227,6 +254,11 @@ def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
             BLUE, MONEY, NORMAL, CENTER)
         put(ws, r, 21, f'=IF(OR($A{r}="",$I{r}<>"مرتجع"),"",MAX(0,$G{r}-$T{r}))',
             BLUE, MONEY, NORMAL, CENTER)
+        batch = DEPOSIT_BATCH.get(cheque_id, (None, None))
+        put(ws, r, 22, CUSTODY.get(cheque_id), YELLOW)
+        put(ws, r, 23, HANDOVER.get(cheque_id), YELLOW)
+        put(ws, r, 24, batch[0], YELLOW, None, NORMAL, CENTER)
+        put(ws, r, 25, batch[1], YELLOW, DATEFMT, NORMAL, CENTER)
     add_list_validation(ws, '"' + ",".join(statuses) + '"', f"I{FIRST}:I{LAST}")
     add_list_validation(ws, f"'{SETTINGS}'!$A$11:$A$18", f"C{FIRST}:C{LAST}")
     dv = DataValidation(type="decimal", operator="greaterThan", formula1="0",
@@ -242,7 +274,7 @@ def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
         FormulaRule(formula=[f'ISNUMBER(SEARCH("⚠",O{FIRST}))'],
                     fill=PatternFill("solid", fgColor="FCE5CD"),
                     font=Font(bold=True, color="7A3B00")))
-    ws.print_area = f"A1:U{LAST}"
+    ws.print_area = f"A1:Y{LAST}"
     return ws
 
 
@@ -284,6 +316,8 @@ def build():
         ("مقاصة وتخصيص v3", "المودع والمقدم في حساب وسيط للمقاصة حتى الحسم لا نقد بنك، والتخصيص فاتورة:مبلغ مع غير مخصص، وسلسلة التظهير حلقات بنوع وضمان، وسلسلة الاستبدال تربط المرتجع ببديله مع غير المغطى من غير مضاعفة."),
         ("توقعات المقاصة v4", "حركة بنك متوقعة أسبوعيا لأجل 90 يوما من تاريخ التقييم: وارد قائم متوقع دخوله وصادر قائم متوقع خروجه بالتاريخ البنكي المتوقع في السجلين، مع صافي تراكمي ورصيد متوقع من رصيد افتتاحي تدخله في اعدادات، وأدنى رصيد متوقع وتنبيه إن أصبح سالبا. توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك."),
         ("أعمار المرتجعة v4", "الشيكات المرتجعة بأعمارها منذ تاريخ الارتجاع في فئات 0-7 و8-30 و31-60 وأكثر من 60 يوما، مع المغطى ببديل وغير المغطى وموعد المتابعة القادم، والمتأخر منه يظهر في تنبيه السجل."),
+        ("حيازة ودفعات وخطر v4", "مكان حفظ كل شيك وارد قائم وسجل تسليمه، ودفعات الايداع لكل بنك وتاريخ باجمالي كل دفعة وفحص صفر، وخطر كل طرف من قائم ومرتجع ونسبة ارتجاع من المحسوم. رقم الشيك المكرر عبر بنوك مختلفة تحذير في التطبيق، والتكرار على نفس البنك ممنوع."),
+        ("الرئيسية", "الشيت الاول فيه روابط لكل الشيتات ومؤشرات مختصرة، وفي كل شيت اخر رابط رجوع للرئيسية، وهذا الشرح اخر شيت."),
         ("فحوصات", "كل فرق يجب أن يكون 0.00: كل شيك في حالة واحدة، ومجموع الحالات يساوي إجمالي السجل."),
         ("إضافة شيك جديد", "املأ الصف الأصفر التالي في السجل المناسب (المعرف، الرقم، البنك، الطرف، التواريخ، المبلغ، الفاتورة، الحالة)."),
         ("النطاق بصدق", "أداة عرض وتعلم بمحفظة أعمال، ببيانات SAMPLE خيالية بالكامل — ليست بيانات شيكات أو بنوك حقيقية، وليست نظاما محاسبيا متكاملا، ولا استشارة مصرفية أو قانونية. لبيانات حقيقية راجع بنكك ومحاسبك المختص."),
@@ -588,6 +622,81 @@ def build():
     ws.freeze_panes = "A4"
     ws.print_area = "A1:K17"
 
+
+    # --------------------------------- حيازة ودفعات الايداع وخطر الطرف v4
+    ws = wb.create_sheet(CUSTODY_SHEET)
+    setup_sheet(ws, CUSTODY_SHEET, [34, 20, 18, 20, 20, 20, 44],
+                landscape=True, tab=TEAL2)
+    title_block(ws, "الحيازة ودفعات الايداع وخطر الطرف — v4",
+                "حيازة منفصلة عن الحالة • دفعة لكل بنك وتاريخ • نسبة ارتجاع من المحسوم • SAMPLE", 7)
+    header_row(ws, 3, ["المؤشر / القسم", "القيمة (ج.م)", "العدد", "قائم", "مرتجع",
+                       "نسبة الارتجاع %", "التفصيل"])
+    ws.auto_filter.ref = None
+    held = f"SUM('{RECV}'!$M${FIRST}:$M${LAST})"
+    missing = sumifs(RECV, "M", ("M", '">0"'), ("V", '""'))
+    eligible = ("=" + sumifs(RECV, "G", ("I", '"مودع بالبنك"')) + "+"
+                + sumifs(RECV, "G", ("I", '"محصل"')))
+    batched = ("=" + sumifs(RECV, "G", ("I", '"مودع بالبنك"'), ("X", '"<>"')) + "+"
+               + sumifs(RECV, "G", ("I", '"محصل"'), ("X", '"<>"')))
+    custody_rows = [
+        ("وارد قائم في الحيازة", f"={held}",
+         "=" + countifs(RECV, ("M", '">0"')), "عمود مبلغ قائم في سجل الواردة"),
+        ("وارد قائم بلا مكان حفظ", f"={missing}",
+         "=" + countifs(RECV, ("M", '">0"'), ("V", '""')),
+         "في SAMPLE شيك واحد متأخر بلا مكان حفظ للتنبيه"),
+        ("مودع او محصل (مؤهل لدفعة ايداع)", eligible,
+         "=" + countifs(RECV, ("I", '"مودع بالبنك"')) + "+"
+         + countifs(RECV, ("I", '"محصل"')), "مودع بالبنك + محصل في سجل الواردة"),
+        ("اجمالي دفعات الايداع", batched,
+         "=" + countifs(RECV, ("X", '"<>"')), "شيكات واردة لها رقم دفعة ايداع"),
+        ("مودع او محصل بلا دفعة ايداع", "=B6-B7", None, "المؤهل ناقص المجمع في دفعات"),
+        ("فحص دفعات الايداع (الفرق لازم صفر)", "=B6-B7-B8", None,
+         "المؤهل = دفعات + بلا دفعة"),
+    ]
+    for i, (label, formula, count_f, note) in enumerate(custody_rows):
+        r = 4 + i
+        put(ws, r, 1, label, LIGHT_FILL if i % 2 == 0 else None, font=BOLD)
+        put(ws, r, 2, formula, BLUE, MONEY2 if i == 5 else MONEY, BOLD, CENTER)
+        put(ws, r, 3, count_f if count_f else "—", BLUE, MONEY, NORMAL, CENTER)
+        put(ws, r, 7, note, font=SMALL)
+    put(ws, 11, 1, "دفعات الايداع في SAMPLE", ACCENT_FILL, font=WHITE_BOLD)
+    for i, (batch_name, bank, dep_date) in enumerate([
+            ("DEP-S-01", "بنك الشروق", date(2026, 12, 24)),
+            ("DEP-S-02", "بنك الرمال", date(2026, 12, 26))]):
+        r = 12 + i
+        put(ws, r, 1, batch_name, LIGHT_FILL, font=BOLD, align=CENTER)
+        put(ws, r, 2, "=" + sumifs(RECV, "G", ("X", f'"{batch_name}"')),
+            BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 3, "=" + countifs(RECV, ("X", f'"{batch_name}"')),
+            BLUE, MONEY, NORMAL, CENTER)
+        put(ws, r, 7, f"{bank} — تاريخ الايداع {dep_date.strftime('%d/%m/%Y')}",
+            font=SMALL)
+    put(ws, 15, 1, "خطر الطرف (امثلة SAMPLE بمعادلات من السجلين)",
+        ACCENT_FILL, font=WHITE_BOLD)
+    risk_parties = [("شركة الأفق للتجارة", RECV), ("مؤسسة الربيع للأغذية", RECV),
+                    ("شركة البرج للإلكترونيات", RECV),
+                    ("مجموعة التلال للتوزيع", RECV), ("مورد التغليف الحديث", ISS)]
+    for i, (party, sheet) in enumerate(risk_parties):
+        r = 16 + i
+        put(ws, r, 1, party, LIGHT_FILL if i % 2 == 0 else None, font=BOLD)
+        put(ws, r, 4, "=" + sumifs(sheet, "M", ("D", f'"{party}"')),
+            BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 5, "=" + sumifs(sheet, "G", ("D", f'"{party}"'), ("I", '"مرتجع"')),
+            BLUE, MONEY, BOLD, CENTER)
+        cleared = sumifs(sheet, "G", ("D", f'"{party}"'),
+                         ("I", '"محصل"' if sheet == RECV else '"مصروف"'))
+        put(ws, r, 6, f'=IF(({cleared}+E{r})=0,"لا محسوم بعد",E{r}/({cleared}+E{r}))',
+            BLUE, '0.0%', BOLD, CENTER)
+        put(ws, r, 2, f"=D{r}+E{r}", BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 7, "التعرض = قائم + مرتجع، والنسبة من المحسوم (محصل او مصروف + مرتجع)",
+            font=SMALL)
+    ws.merge_cells("A22:G22")
+    put(ws, 22, 1, "رقم الشيك المكرر على بنوك مختلفة تحذير في تطبيق الويب، والتكرار على نفس البنك ممنوع. "
+                   "سجل التسليم في عمود سجل الواردة بصيغة التاريخ|من|الى|ملاحظة.",
+        font=SMALL)
+    ws.freeze_panes = "A4"
+    ws.print_area = "A1:G22"
+
     # ------------------------------------------------------------- فحوصات
     ws = wb.create_sheet(CHECKS)
     setup_sheet(ws, CHECKS, [58, 20, 16, 44], landscape=False, tab=TEAL2)
@@ -632,6 +741,12 @@ def build():
         ("الاستحقاقات بالأسبوع صادر − قائم الصادر",
          f"='{CAL}'!D10-'{DASH}'!B5",
          "فترات التقويم تغطي كل القائم الصادر بلا فجوة"),
+        ("دفعات الايداع: مؤهل − دفعات − بلا دفعة",
+         f"='{CUSTODY_SHEET}'!B9",
+         "فحص دفعات الايداع في شيت الحيازة"),
+        ("حيازة الوارد القائم − قائم الوارد في اللوحة",
+         f"='{CUSTODY_SHEET}'!B4-'{DASH}'!B4",
+         "كل وارد قائم له حيازة محسوبة"),
         ("صفوف بمبلغ بلا معرف (وارد + صادر)",
          f"=COUNTIFS('{RECV}'!$A${FIRST}:$A${LAST},\"\",'{RECV}'!$G${FIRST}:$G${LAST},\">0\")"
          f"+COUNTIFS('{ISS}'!$A${FIRST}:$A${LAST},\"\",'{ISS}'!$G${FIRST}:$G${LAST},\">0\")",
@@ -649,7 +764,56 @@ def build():
                     font=Font(bold=True, color="9C0006")))
     ws.print_area = f"A1:D{3 + len(checks)}"
 
-    wb.active = wb[DASH]
+    # ------------------------------------------------- الرئيسية (اولا)
+    ws = wb.create_sheet(HOME)
+    setup_sheet(ws, HOME, [34, 22, 62], landscape=False, tab=GOLD)
+    title_block(ws, "سجل الشيكات والشيكات الآجلة — الرئيسية",
+                "روابط لكل الشيتات ومؤشرات مختصرة • بيانات SAMPLE خيالية فقط • الاصدار 4 — 29/12/2026",
+                3, home=True)
+    header_row(ws, 3, ["الشيت", "القيمة / الرابط", "ماذا فيه؟"])
+    ws.auto_filter.ref = None
+    home_links = [
+        (SETTINGS, "تاريخ التقييم وحدود التنبيه والرصيد الافتتاحي وقوائم البنوك"),
+        (RECV, "شيكات واردة: حالة وحيازة وسجل تسليم ودفعة ايداع وموعد متابعة"),
+        (ISS, "شيكات صادرة: حالة وتاريخ بنكي متوقع وموعد متابعة"),
+        (CAL, "قائم وارد وصادر مجمع بالاسبوع من تاريخ التقييم"),
+        (DASH, "مؤشرات رئيسية بمعادلات من السجلين"),
+        (V3, "حساب وسيط للمقاصة وتخصيص وسلاسل تظهير واستبدال"),
+        (FORECAST, "حركة بنك متوقعة 90 يوما اسبوعيا وادنى رصيد متوقع"),
+        (AGING, "اعمار المرتجعة ومغطى وغير مغطى ومواعيد المتابعة"),
+        (CUSTODY_SHEET, "حيازة ودفعات ايداع لكل بنك وتاريخ وخطر كل طرف"),
+        (CHECKS, "فحوص صفرية كل فرق فيها لازم صفر"),
+        (GUIDE, "شرح الاستخدام خطوة بخطوة (اخر شيت)"),
+    ]
+    for i, (sheet_name, desc) in enumerate(home_links):
+        r = 4 + i
+        put(ws, r, 1, sheet_name, LIGHT_FILL if i % 2 == 0 else None, font=BOLD)
+        link = put(ws, r, 2, f"افتح {sheet_name}", BLUE, None, BOLD, CENTER)
+        link.hyperlink = Hyperlink(ref=link.coordinate,
+                                   location=f"'{sheet_name}'!A1",
+                                   display=f"افتح {sheet_name}")
+        link.font = Font(name="Calibri", bold=True, color=TEAL2, size=11,
+                         underline="single")
+        put(ws, r, 3, desc, font=SMALL)
+    home_kpis = [
+        ("شيكات واردة قائمة", f"='{DASH}'!B4"),
+        ("شيكات صادرة قائمة", f"='{DASH}'!B5"),
+        ("صافي مركز الشيكات", f"='{DASH}'!B6"),
+        ("اجمالي المرتجع", f"='{DASH}'!B12"),
+        ("اجمالي دفعات الايداع", f"='{CUSTODY_SHEET}'!B7"),
+        ("وارد قائم بلا مكان حفظ", f"='{CUSTODY_SHEET}'!B5"),
+    ]
+    base = 4 + len(home_links) + 1
+    put(ws, base, 1, "مؤشرات مختصرة (معادلات)", ACCENT_FILL, font=WHITE_BOLD)
+    for i, (label, formula) in enumerate(home_kpis):
+        r = base + 1 + i
+        put(ws, r, 1, label, LIGHT_FILL if i % 2 == 0 else None, font=BOLD)
+        put(ws, r, 2, formula, BLUE, MONEY, BOLD, CENTER)
+    ws.freeze_panes = "A4"
+    ws.print_area = f"A1:C{base + len(home_kpis)}"
+    wb.move_sheet(HOME, offset=-(len(wb.sheetnames) - 1))
+    wb.move_sheet(GUIDE, offset=(len(wb.sheetnames) - 1))
+    wb.active = wb[HOME]
     wb.properties.creator = "Ahmed Ezzat Ahmed"
     wb.properties.title = "Cheque Register & Post-Dated Cheque Control — SAMPLE"
     wb.properties.description = ("Arabic RTL cheque lifecycle register demo. "

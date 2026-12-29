@@ -5,7 +5,11 @@ Verifies: seed KPIs reconcile across web/Excel/CSV/preview/README, pure JS
 logic executed via node (when available), CSV round-trip, workbook sheets /
 formulas / validations / RTL / print setup, LibreOffice recalc of the
 zero-difference checks (when available), responsive + no-CDN web markers,
-and a forbidden-claims scan.
+and a forbidden-claims scan. v4: clearing forecast bucketing by expected
+bank date, running net / projected balance / minimum, negative warning,
+returned aging buckets and boundaries, replaced vs uncovered without
+double counting, overdue follow-up flags, backup v4 + v3 migration,
+forecast/aging export sheets, and no shadda in added Arabic.
 """
 import csv
 import json
@@ -39,11 +43,11 @@ EXP = dict(recv_out=507250, recv_out_n=11, iss_out=208250, iss_out_n=6,
            net=299000, due_week=120050, due_week_n=4,
            overdue_not_dep=36500, overdue_not_dep_n=1,
            stale=121500, stale_n=2,
-           bounced=94200, bounced_n=3, bounced_r=80000, bounced_i=14200,
+           bounced=112800, bounced_n=4, bounced_r=98600, bounced_i=14200,
            iss_due30=157150, iss_due30_n=4,
            cleared_r=210000, endorsed=19500, cancelled_r=24900,
            cleared_i=175000, cancelled_i=11900,
-           total_r=841650, total_i=409350, n_r=18, n_i=12)
+           total_r=860250, total_i=409350, n_r=19, n_i=12)
 AS_OF = date(2026, 12, 26)
 OUT = {"received": {"received", "deposited"}, "issued": {"issued", "presented"}}
 
@@ -190,7 +194,14 @@ for token, label in [
     ("استعادة JSON", "JSON restore"), ("دليل الاستخدام", "Arabic guide"),
     ("قائمة الاستحقاقات", "maturity print report"), ("تقرير الشيكات المرتجعة", "bounced report"),
     ("كشوف البنوك", "bank statements"), ("كشوف الأطراف", "party statements"),
-    ("الإصدار 3 — 2026-12-27", "v3 version note"),
+    ("الإصدار 4 — 2026-12-29", "v4 version note"),
+    ("توقعات حركة البنك من المقاصة", "clearing forecast section"),
+    ("اعمار متابعة الشيكات المرتجعة", "returned aging section"),
+    ("رصيد بنكي افتتاحي (يدخله المستخدم، اختياري)", "opening balance input"),
+    ("موعد المتابعة القادم (اختياري)", "follow-up date field"),
+    ("توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك", "forecast not a guarantee"),
+    ("ادنى رصيد متوقع", "lowest projected balance"),
+    ("متابعة متاخرة عن موعدها", "overdue follow-up flag"),
     ("وسيط المقاصة", "clearing suspense"), ("غير مخصص", "unallocated"),
     ("سلسلة التظهير", "endorsement chain"), ("سلسلة استبدال", "replacement chain"),
     ("غير مضمونة الحفظ", "local data warning"),
@@ -237,7 +248,72 @@ const transitions = [canTransition("received","deposited"), canTransition("recei
 const v3=v3Summary(SEED.cheques,SEED.asOf);
 const overAlloc=validateCheque({{...SEED.cheques[0],id:"X2",no:"999999",allocation:"INV:999999"}},SEED.cheques,null);
 const endo2=parseEndorsements("أ|توكيلي|2026-12-01|بدون ضمان;ب|تأميني|2026-12-02|مع ضمان");
-console.log(JSON.stringify({{k,v3clearR:v3.clearing.received,v3clearI:v3.clearing.issued,v3alloc:v3.allocated,v3unalloc:v3.unallocated,v3chains:v3.chains.map(c=>[c.original.no,c.covered,c.uncovered]),overAllocErr:overAlloc.errors.length,endo2:endo2.entries.map(e=>e.type), diffs:checks.map(c=>c.diff),
+const fcList=[
+ {{id:"F1",type:"received",no:"1",bank:"ب",party:"ع",issue:"2026-12-01",due:"2027-01-10",amount:1000,status:"deposited",statusDate:"2026-12-20",clearingAccount:"وسيط",clearingDue:"2026-12-28"}},
+ {{id:"F2",type:"received",no:"2",bank:"ب",party:"ع",issue:"2026-11-01",due:"2026-12-20",amount:500,status:"received",statusDate:"2026-11-01"}},
+ {{id:"F3",type:"issued",no:"3",bank:"ب",party:"م",issue:"2026-12-01",due:"2027-01-01",amount:2000,status:"presented",statusDate:"2026-12-20",clearingAccount:"وسيط",clearingDue:"2026-12-27"}},
+ {{id:"F4",type:"issued",no:"4",bank:"ب",party:"م",issue:"2026-12-01",due:"2027-03-01",amount:700,status:"issued",statusDate:"2026-12-01"}},
+ {{id:"F5",type:"received",no:"5",bank:"ب",party:"ع",issue:"2026-11-01",due:"2026-12-28",amount:9999,status:"cleared",statusDate:"2026-12-28"}}];
+const fcSynth=clearingForecast(fcList,"2026-12-26",{{horizon:30,openingBalance:100}});
+const fcSeed30=clearingForecast(SEED.cheques,SEED.asOf,{{horizon:30,openingBalance:0}});
+const fcSeed60=clearingForecast(SEED.cheques,SEED.asOf,{{horizon:60,openingBalance:0}});
+const fcSeed90=clearingForecast(SEED.cheques,SEED.asOf,{{horizon:90,openingBalance:0}});
+const ageDates=["2026-12-26","2026-12-19","2026-12-18","2026-11-26","2026-11-25","2026-10-27","2026-10-26"];
+const ageList=ageDates.map((dt,i)=>({{id:"A"+i,type:"received",no:"A"+i,bank:"ب",party:"ع",
+  issue:"2026-09-01",due:"2026-10-01",amount:(i+1)*10,status:"bounced",statusDate:dt,replacement:""}}));
+const ageBounds=returnedAging(ageList,"2026-12-26");
+const chainList=[
+ {{id:"C1",type:"received",no:"100",bank:"ب",party:"ع",issue:"2026-10-01",due:"2026-11-01",amount:100,status:"bounced",statusDate:"2026-11-02",replacement:"101"}},
+ {{id:"C2",type:"received",no:"101",bank:"ب",party:"ع",issue:"2026-11-03",due:"2026-12-01",amount:100,status:"bounced",statusDate:"2026-12-02",replacement:"102"}},
+ {{id:"C3",type:"received",no:"102",bank:"ب",party:"ع",issue:"2026-12-03",due:"2027-01-03",amount:40,status:"received",statusDate:"2026-12-03",replacement:"101"}}];
+const chainAging=returnedAging(chainList,"2026-12-26");
+const agingSeed=returnedAging(SEED.cheques,SEED.asOf);
+const backup4=makeBackup(SEED.cheques,SEED.asOf,12345);
+const restored4=validateBackup(JSON.parse(JSON.stringify(backup4)));
+const v3data=JSON.parse(JSON.stringify(backup4));
+v3data.version=3; delete v3data.openingBalance;
+v3data.cheques.forEach(c=>{{delete c.followUpDate;}});
+const restored3=validateBackup(v3data);
+const oldCsv=parseCsv("id,type,cheque_no,bank,party,issue_date,due_date,amount_egp,invoice_ref,status,status_date,follow_up_note,replacement_link,clearing_account,clearing_due,allocation,endorsement_chain\\nX,received,1,ب,ع,2026-12-01,2026-12-31,100,,received,2026-12-01,,,,,,\\n");
+const followImport=rowsToCheques([
+  ["النوع","رقم الشيك","البنك","الطرف","تاريخ الإصدار","تاريخ الاستحقاق","المبلغ","الحالة","موعد المتابعة القادم"],
+  ["وارد","777","بنك أ","عميل أ","2026-12-01","2026-12-31","1000","مرتجع","2026-12-20"]]);
+console.log(JSON.stringify({{k,
+  fcSynth:{{d0:fcSynth.daily[0],d1:fcSynth.daily[1],d2:fcSynth.daily[2],w0:fcSynth.weekly[0],
+    totalIn:fcSynth.totalIn,totalOut:fcSynth.totalOut,totalNet:fcSynth.totalNet,
+    finalProjected:fcSynth.finalProjected,minProjected:fcSynth.minProjected,
+    minDate:fcSynth.minDate,negative:fcSynth.negative,
+    firstNegativeDate:fcSynth.firstNegativeDate,beyondOut:fcSynth.beyondOut,
+    overdueIn:fcSynth.overdueIn,
+    expDep:expectedBankDate(fcList[0]),expRecv:expectedBankDate(fcList[1]),
+    expCleared:expectedBankDate(fcList[4])}},
+  fcSeed30:{{totalIn:fcSeed30.totalIn,totalOut:fcSeed30.totalOut,totalNet:fcSeed30.totalNet,
+    minProjected:fcSeed30.minProjected,minDate:fcSeed30.minDate,negative:fcSeed30.negative,
+    beyondIn:fcSeed30.beyondIn,beyondOut:fcSeed30.beyondOut,overdueIn:fcSeed30.overdueIn,
+    weekly:fcSeed30.weekly.map(w=>[w.inflow,w.outflow,w.net,w.cumulativeNet])}},
+  fcSeed60Net:fcSeed60.totalNet,
+  fcSeed90:{{totalIn:fcSeed90.totalIn,totalOut:fcSeed90.totalOut,finalProjected:fcSeed90.finalProjected}},
+  ageBounds:{{buckets:ageBounds.buckets.map(b=>[b.key,b.n,b.value]),
+    ages:ageBounds.rows.map(r=>r.ageDays)}},
+  chainAging:{{covered:chainAging.covered,uncovered:chainAging.uncovered,
+    rows:chainAging.rows.map(r=>[r.cheque.no,r.covered,r.uncovered,r.replacementStatus])}},
+  agingSeed:{{buckets:agingSeed.buckets.map(b=>[b.key,b.n,b.value,b.uncovered]),
+    order:agingSeed.rows.map(r=>r.cheque.no),ages:agingSeed.rows.map(r=>r.ageDays),
+    covered:agingSeed.covered,uncovered:agingSeed.uncovered,
+    overdueN:agingSeed.overdueFollowUps.length}},
+  attnFollow:attn.filter(a=>a.text.includes("متابعة متاخرة")).length,
+  backup4Version:backup4.version,restored4Opening:restored4.openingBalance,
+  restored4Follow:(restored4.cheques.find(c=>c.id==="R-13")||{{}}).followUpDate,
+  restored3Ok:restored3.ok,restored3Opening:restored3.openingBalance,
+  restored3Follow:(restored3.cheques.find(c=>c.id==="R-13")||{{}}).followUpDate,
+  oldCsvFollow:oldCsv[0].followUpDate,
+  followImport:{{n:followImport.cheques.length,
+    follow:followImport.cheques[0]&&followImport.cheques[0].followUpDate}},
+  excelForecast:excelXml.includes("توقعات المقاصة"),
+  excelAging:excelXml.includes("اعمار المرتجعة"),
+  excelFilter:excelXml.includes("AutoFilter"),
+  excelRtl:excelXml.includes("DisplayRightToLeft"),
+  excelTotals:excelXml.includes("الاجمالي خلال 90 يوما"),v3clearR:v3.clearing.received,v3clearI:v3.clearing.issued,v3alloc:v3.allocated,v3unalloc:v3.unallocated,v3chains:v3.chains.map(c=>[c.original.no,c.covered,c.uncovered]),overAllocErr:overAlloc.errors.length,endo2:endo2.entries.map(e=>e.type), diffs:checks.map(c=>c.diff),
   bucketRecv:buckets.reduce((t,b)=>t+b.received,0),
   bucketIss:buckets.reduce((t,b)=>t+b.issued,0),
   attnHot:attn.filter(a=>a.level==="hot").length, attnTotal:attn.length,
@@ -282,11 +358,71 @@ console.log(JSON.stringify({{k,v3clearR:v3.clearing.received,v3clearI:v3.clearin
         check("JS JSON backup/restore round-trip + foreign backup rejected",
               res["restoredOk"] is True and res["restoredN"] == len(cheques)
               and res["badBackupOk"] is False, str(res))
-        check("JS formatted Excel export 6 sheets incl bounced",
-              res["excelSheets"] == 6 and res["excelHasBounced"] is True, str(res))
+        check("JS formatted Excel export 8 sheets incl bounced",
+              res["excelSheets"] == 8 and res["excelHasBounced"] is True, str(res))
+        fcs = res["fcSynth"]
+        check("JS forecast expected date: clearingDue preferred, due fallback, cleared excluded",
+              fcs["expDep"] == "2026-12-28" and fcs["expRecv"] == "2026-12-20"
+              and fcs["expCleared"] == "" and fcs["totalIn"] == 1500, str(fcs))
+        check("JS forecast overdue clamped to as-of day + beyond horizon separated",
+              fcs["d0"]["inflow"] == 500 and fcs["overdueIn"] == 500
+              and fcs["beyondOut"] == 700 and fcs["totalOut"] == 2000, str(fcs))
+        check("JS forecast running net + projected balance + min balance date",
+              fcs["d1"]["projectedBalance"] == -1400 and fcs["d2"]["cumulativeNet"] == -500
+              and fcs["finalProjected"] == -400 and fcs["minProjected"] == -1400
+              and fcs["minDate"] == "2026-12-27"
+              and fcs["w0"]["net"] == -500 and fcs["w0"]["projectedBalance"] == -400, str(fcs))
+        check("JS forecast negative warning logic",
+              fcs["negative"] is True and fcs["firstNegativeDate"] == "2026-12-27"
+              and res["fcSeed30"]["negative"] is False, str(fcs))
+        check("JS seed forecast 30d totals/weekly/min/beyond reconcile to outstanding",
+              res["fcSeed30"]["totalIn"] == 456050 and res["fcSeed30"]["totalOut"] == 128950
+              and res["fcSeed30"]["totalNet"] == 327100
+              and res["fcSeed30"]["minProjected"] == 36500
+              and res["fcSeed30"]["minDate"] == "2026-12-26"
+              and res["fcSeed30"]["beyondIn"] == 51200
+              and res["fcSeed30"]["beyondOut"] == 79300
+              and res["fcSeed30"]["weekly"][0] == [184550, 48550, 136000, 136000],
+              str(res["fcSeed30"]))
+        check("JS seed forecast 60/90d reach full outstanding net",
+              res["fcSeed60Net"] == EXP["net"]
+              and res["fcSeed90"] == {"totalIn": EXP["recv_out"],
+                                      "totalOut": EXP["iss_out"],
+                                      "finalProjected": EXP["net"]}, str(res["fcSeed90"]))
+        check("JS returned aging bucket boundaries 0/7/8/30/31/60/61",
+              res["ageBounds"]["buckets"] == [["0-7", 2, 30], ["8-30", 2, 70],
+                                              ["31-60", 2, 110], ["61+", 1, 70]]
+              and res["ageBounds"]["ages"] == [61, 60, 31, 30, 8, 7, 0],
+              str(res["ageBounds"]))
+        check("JS aging uncovered vs replaced, chain step not double counted",
+              res["chainAging"]["covered"] == 40 and res["chainAging"]["uncovered"] == 60,
+              str(res["chainAging"]))
+        check("JS seed aging spans all buckets, oldest first, uncovered reconciles",
+              res["agingSeed"]["buckets"] == [["0-7", 1, 14200, 14200],
+                                              ["8-30", 1, 47000, 0],
+                                              ["31-60", 1, 18600, 18600],
+                                              ["61+", 1, 33000, 33000]]
+              and res["agingSeed"]["order"] == ["221540", "771940", "330741", "500106"]
+              and res["agingSeed"]["ages"] == [84, 34, 24, 5]
+              and res["agingSeed"]["covered"] + res["agingSeed"]["uncovered"] == EXP["bounced"],
+              str(res["agingSeed"]))
+        check("JS overdue follow-ups flagged in attention list",
+              res["attnFollow"] == 2 and res["agingSeed"]["overdueN"] == 2, str(res))
+        check("JS backup v4 keeps opening balance + follow-up dates",
+              res["backup4Version"] == 4 and res["restored4Opening"] == 12345
+              and res["restored4Follow"] == "2026-12-10", str(res))
+        check("JS backup v3 migration: restores, opening 0, follow-up blank",
+              res["restored3Ok"] is True and res["restored3Opening"] == 0
+              and res["restored3Follow"] == "", str(res))
+        check("JS old CSV without follow_up_date loads + Arabic follow-up import",
+              res["oldCsvFollow"] == "" and res["followImport"] == {"n": 1, "follow": "2026-12-20"},
+              str(res))
+        check("JS export forecast+aging sheets with filters, RTL and totals",
+              res["excelForecast"] and res["excelAging"] and res["excelFilter"]
+              and res["excelRtl"] and res["excelTotals"], str(res))
         check("JS v3 clearing suspense totals", res["v3clearR"]==44400 and res["v3clearI"]==29800, str(res))
         check("JS v3 allocation + unallocated", res["v3alloc"]==232300 and res["v3unalloc"]==16000, str(res))
-        check("JS v3 replacement chains no double count", res["v3chains"]==[["330741",47000,0],["221540",0,33000],["500106",0,14200]], str(res))
+        check("JS v3 replacement chains no double count", res["v3chains"]==[["330741",47000,0],["221540",0,33000],["771940",0,18600],["500106",0,14200]], str(res))
         check("JS v3 over-allocation rejected + endorsement types", res["overAllocErr"]>=1 and len(res["endo2"])==2, str(res))
         check("JS status transitions legal/illegal",
               res["transitions"] == [True, False, True, False, True], str(res))
@@ -308,7 +444,8 @@ check("CSV header columns",
       list(rows[0].keys()) == ["id", "type", "cheque_no", "bank", "party", "issue_date",
                                "due_date", "amount_egp", "invoice_ref", "status",
                                "status_date", "follow_up_note", "replacement_link",
-                               "clearing_account", "clearing_due", "allocation", "endorsement_chain"])
+                               "clearing_account", "clearing_due", "allocation", "endorsement_chain",
+                               "follow_up_date"])
 check("CSV row count = web seed", len(rows) == len(cheques))
 csv_by_id = {r["id"]: r for r in rows}
 check("CSV matches web seed row by row",
@@ -316,7 +453,9 @@ check("CSV matches web seed row by row",
           and float(csv_by_id[c["id"]]["amount_egp"]) == c["amount"]
           and csv_by_id[c["id"]]["status"] == c["status"]
           and csv_by_id[c["id"]]["type"] == c["type"]
-          and csv_by_id[c["id"]]["due_date"] == c["due"] for c in cheques))
+          and csv_by_id[c["id"]]["due_date"] == c["due"]
+          and csv_by_id[c["id"]]["follow_up_date"] == c.get("followUpDate", "")
+          for c in cheques))
 check("CSV outstanding totals match",
       sum(float(r["amount_egp"]) for r in rows
           if r["type"] == "received" and r["status"] in OUT["received"]) == EXP["recv_out"]
@@ -328,8 +467,9 @@ from openpyxl import load_workbook
 
 wb = load_workbook(ROOT / "cheque-register-control.xlsx")
 expected_sheets = ["شرح", "إعدادات", "سجل الشيكات الواردة", "سجل الشيكات الصادرة",
-                   "تقويم الاستحقاق", "لوحة المتابعة", "مقاصة وتخصيص", "فحوصات"]
-check("workbook 8 sheets in order", wb.sheetnames == expected_sheets, str(wb.sheetnames))
+                   "تقويم الاستحقاق", "لوحة المتابعة", "مقاصة وتخصيص",
+                   "توقعات المقاصة", "اعمار المرتجعة", "فحوصات"]
+check("workbook 10 sheets in order", wb.sheetnames == expected_sheets, str(wb.sheetnames))
 check("workbook no external links", not getattr(wb, "_external_links", []))
 for name in expected_sheets:
     ws = wb[name]
@@ -338,7 +478,7 @@ for name in expected_sheets:
           and str(ws.page_setup.paperSize) == str(ws.PAPERSIZE_A4)
           and ws.page_setup.fitToWidth == 1 and bool(ws.print_area))
 for name in ["سجل الشيكات الواردة", "سجل الشيكات الصادرة", "تقويم الاستحقاق",
-             "لوحة المتابعة", "فحوصات"]:
+             "لوحة المتابعة", "توقعات المقاصة", "اعمار المرتجعة", "فحوصات"]:
     check(f"freeze panes: {name}", wb[name].freeze_panes == "A4")
 
 dash = wb["لوحة المتابعة"]
@@ -364,6 +504,10 @@ for name, seed_n in [("سجل الشيكات الواردة", EXP["n_r"]), ("س�
           all(str(ws.cell(r, 13).value or "").startswith("=") for r in range(4, 64))
           and all(str(ws.cell(r, 15).value or "").startswith("=") for r in range(4, 64)))
     dvs = list(ws.data_validations.dataValidation)
+    check(f"{name}: v4 expected-date/age/uncovered formulas in seed+spare rows",
+          all(str(ws.cell(r, 18).value or "").startswith("=") for r in range(4, 64))
+          and all(str(ws.cell(r, 19).value or "").startswith("=") for r in range(4, 64))
+          and all(str(ws.cell(r, 21).value or "").startswith("=") for r in range(4, 64)))
     check(f"{name}: status/bank/amount validations", len(dvs) >= 3,
           str([(dv.type, dv.formula1) for dv in dvs]))
     yellow = str(ws.cell(4, 1).fill.fgColor.rgb or "")
@@ -374,7 +518,18 @@ settings = wb["إعدادات"]
 check("settings as-of + thresholds",
       str(settings["B4"].value)[:10] == "2026-12-26"
       and settings["B5"].value == 30 and settings["B6"].value == 7
-      and settings["B7"].value == 30)
+      and settings["B7"].value == 30 and settings["B8"].value == 0)
+fc_ws = wb["توقعات المقاصة"]
+check("workbook forecast weekly formulas + min/warning formulas",
+      all(str(fc_ws.cell(r, 4).value or "").startswith("=") for r in range(4, 17))
+      and "SUMIFS" in str(fc_ws.cell(4, 4).value)
+      and str(fc_ws["D20"].value).startswith("=MIN(")
+      and "INDEX" in str(fc_ws["D21"].value))
+ag_ws = wb["اعمار المرتجعة"]
+check("workbook aging bucket formulas live from registers",
+      all(str(ag_ws.cell(r, 3).value or "").startswith("=") for r in range(4, 8))
+      and "SUMIFS" in str(ag_ws.cell(4, 3).value)
+      and "COUNTIFS" in str(ag_ws.cell(4, 2).value))
 check("builder has no macros/external-link code",
       "vba" not in builder.lower() and "http" not in builder.split("المؤلف")[0][-2000:])
 
@@ -411,6 +566,23 @@ if soffice:
                   abs(rv3["D18"].value or 0) < 0.005 and abs(rv3["D19"].value or 0) < 0.005
                   and abs(rv3["E20"].value - 232300) < 0.01 and abs(rv3["F20"].value - 16000) < 0.01,
                   str([rv3["D18"].value, rv3["D19"].value, rv3["E20"].value, rv3["F20"].value]))
+            rfc = rwb["توقعات المقاصة"]
+            check("LibreOffice forecast 90d totals = outstanding, min weekly projected",
+                  abs(rfc["D17"].value - EXP["recv_out"]) < 0.01
+                  and abs(rfc["E17"].value - EXP["iss_out"]) < 0.01
+                  and abs(rfc["H17"].value - EXP["net"]) < 0.01
+                  and abs(rfc["D20"].value - 136000) < 0.01
+                  and str(rfc["D21"].value)[:10] == "2027-01-01",
+                  str([rfc["D17"].value, rfc["E17"].value, rfc["H17"].value,
+                       rfc["D20"].value, rfc["D21"].value]))
+            rag = rwb["اعمار المرتجعة"]
+            check("LibreOffice aging buckets + zero checks",
+                  [rag.cell(r, 2).value for r in range(4, 8)] == [1, 1, 1, 1]
+                  and [rag.cell(r, 3).value for r in range(4, 8)] == [14200, 47000, 18600, 33000]
+                  and abs(rag["D8"].value - 65800) < 0.01
+                  and abs(rag["C16"].value or 0) < 0.005
+                  and abs(rag["C17"].value or 0) < 0.005,
+                  str([[rag.cell(r, c).value for c in range(2, 5)] for r in range(4, 9)]))
             check("LibreOffice maturity totals reconcile",
                   abs((rcal["B10"].value or -1) - EXP["recv_out"]) < 0.01
                   and abs((rcal["D10"].value or -1) - EXP["iss_out"]) < 0.01
@@ -423,10 +595,11 @@ else:
 # ------------------------------------------------------- preview/README/scope
 check("preview labelled illustration, not screenshot",
       "SAMPLE illustration — not a screenshot" in preview)
-for token in ["507,250", "208,250", "94,200", "299,000", "120,050", "64,500"]:
+for token in ["507,250", "208,250", "112,800", "299,000", "120,050", "64,500"]:
     check(f"preview shows {token}", token in preview)
-for token in ["507,250", "208,250", "299,000", "120,050", "36,500", "94,200",
-              "157,150", "الإصدار 3 — 2026-12-27", "وسيط المقاصة", "سلسلة التظهير", "cheque-register-control",
+for token in ["507,250", "208,250", "299,000", "120,050", "36,500", "112,800",
+              "456,050", "65,800", "157,150", "الإصدار 4 — 2026-12-29", "وسيط المقاصة", "سلسلة التظهير",
+              "توقعات المقاصة", "اعمار المرتجعة", "ليست ضمانا من البنك", "cheque-register-control",
               "https://ahmedezzat72.github.io/", "https://github.com/ahmedezzat72",
               "أحمد عزت أحمد", "python3 tests/run_tests.py", "build_workbook.py"]:
     check(f"README contains {token}", token in readme)
@@ -445,6 +618,18 @@ forbidden = [r"\bPOS\b", r"\bOdoo\b", r"\bSAP\b", r"\bQuickBooks\b",
 blob = html + readme + preview
 hits = [w for w in forbidden if re.search(w, blob, re.I)]
 check("no forbidden claims (tools/salary/location/tax/close)", not hits, str(hits))
+
+v4_phrases = ["توقعات حركة البنك من المقاصة", "اعمار متابعة الشيكات المرتجعة",
+              "رصيد بنكي افتتاحي (يدخله المستخدم، اختياري)",
+              "موعد المتابعة القادم (اختياري)",
+              "توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك",
+              "ادنى رصيد متوقع", "متابعة متاخرة عن موعدها",
+              "اكثر من 60 يوما", "مغطى ببديل", "غير مغطى ببديل"]
+check("v4 added Arabic phrases present with no shadda",
+      all(ph in html + readme and "\u0651" not in ph for ph in v4_phrases))
+check("no salary/price/hours/location exclusions in v4 surfaces",
+      not re.search(r"Shebin|شبين|\bsalary\b|EGP/month|per month|/week\b",
+                    html + readme, re.I))
 
 print()
 for note in NOTES:

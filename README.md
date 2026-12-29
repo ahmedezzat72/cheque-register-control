@@ -6,19 +6,22 @@
 > received and issued post-dated cheques through their full lifecycle —
 > received, deposited, cleared, bounced with follow-up and replacement link,
 > endorsed over, cancelled; issued, presented, cleared — with a weekly
-> maturity calendar, attention list, net cheque position, Excel/CSV
+> maturity calendar, attention list, net cheque position, a bank clearing
+> forecast (30/60/90 days, daily or weekly, optional user-entered opening
+> balance with lowest projected balance and negative warning),
+> returned-cheque follow-up aging with next follow-up dates, Excel/CSV
 > import with preview, formatted Excel export, JSON backup/restore, print
 > reports and live zero-difference checks. Starts empty for real data;
 > labelled SAMPLE data is optional.
 >
 > **Topics:** `cheque-register` `post-dated-cheques` `treasury` `cash-control`
-> `arabic` `rtl` `excel` `openpyxl` `accounting` `maturity-calendar`
+> `arabic` `rtl` `excel` `openpyxl` `accounting` `maturity-calendar` `clearing-forecast` `returned-cheque-aging`
 >
 > **Live demo:** https://ahmedezzat72.github.io/cheque-register-control/
 > **Repository:** https://github.com/ahmedezzat72/cheque-register-control
 
 أداة صمّمها محاسب بمساعدة الذكاء الاصطناعي (accountant-designed, AI-assisted).
-**الإصدار 3 — 2026-12-27:** وسيط المقاصة بحساب وتاريخ حسم متوقع، تخصيص على فواتير مع غير مخصص، سلسلة التظهير بنوع وضمان، وسلسلة استبدال بغير مغطى من غير مضاعفة الاصل. الاصدار 2 كان ترقية الاستخدام الحقيقي: يبدأ التطبيق فارغًا
+**الإصدار 4 — 2026-12-29:** توقعات حركة البنك من المقاصة لاجل 30 او 60 او 90 يوما، يوميا او اسبوعيا، بتاريخ الحسم المتوقع للمودع والمقدم وبتاريخ الاستحقاق لغيرهما من القائم، مع رصيد بنكي افتتاحي اختياري يدخله المستخدم وادنى رصيد متوقع وتاريخه وتنبيه ان صار الرصيد المتوقع سالبا. واعمار متابعة الشيكات المرتجعة منذ تاريخ الارتجاع في فئات 0-7 و8-30 و31-60 واكثر من 60 يوما، مع المغطى ببديل وغير المغطى وموعد متابعة قادم اختياري لكل شيك يظهر متاخره في قائمة الانتباه. نسخة JSON صارت اصدار 4 وتحفظ الرصيد الافتتاحي ومواعيد المتابعة، واستعادة نسخة الاصدار 3 تعمل. الاصدار 3 كان وسيط المقاصة بحساب وتاريخ حسم متوقع، وتخصيصا على فواتير مع غير مخصص، وسلسلة التظهير بنوع وضمان، وسلسلة استبدال بغير مغطى من غير مضاعفة الاصل. الاصدار 2 كان ترقية الاستخدام الحقيقي: يبدأ التطبيق فارغًا
 لبياناتك الفعلية مع الحفاظ على أي بيانات محفوظة سابقًا في المتصفح، وبيانات
 SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام SAMPLE **خيالية** — ليست بيانات
 شيكات أو بنوك أو شركات حقيقية. بياناتك محلية في متصفحك فقط وغير مضمونة
@@ -62,7 +65,9 @@ SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام S
   سجلها — الفرق المعروض 0.00 دائمًا عند سلامة البيانات.
 - **استيراد Excel/CSV بمعاينة:** عناوين عربية أو إنجليزية، معاينة قبل
   التطبيق وأخطاء مرقمة بالصف (الصفوف الخاطئة تُتخطى) وتحذيرات روابط البديل.
-- **تصدير ونسخ احتياطي:** Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/مقاصة وتخصيص/كشوف بنوك وأطراف)، CSV ذهاب وعودة، ونسخة JSON احتياطية مع استعادة مُتحقق منها.
+- **توقعات المقاصة:** وارد قائم متوقع دخوله وصادر قائم متوقع خروجه يوميا او اسبوعيا لاجل 30 او 60 او 90 يوما من تاريخ التقييم، بصافي كل فترة وصافي تراكمي ورصيد متوقع من رصيد افتتاحي اختياري يدخله المستخدم، وادنى رصيد متوقع وتاريخه وتنبيه ان صار سالبا، وما خارج الاجل مبين وحده. ما فات موعده المتوقع يدخل في يوم التقييم. توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك، ولا تشمل اي حركة بنكية اخرى غير شيكات السجل.
+- **اعمار المرتجعة وموعد المتابعة:** فئات 0-7 و8-30 و31-60 واكثر من 60 يوما منذ تاريخ الارتجاع، بعدد وقيمة وغير مغطى لكل فئة، وقائمة الاقدم اولا بحالة البديل وموعد المتابعة القادم. موعد المتابعة حقل اختياري لكل شيك في النموذج وCSV وExcel والنسخة الاحتياطية، والمتاخر منه يظهر في قائمة الانتباه. غير المغطى يحسب من سلسلة الاستبدال من غير مضاعفة الاصل.
+- **تصدير ونسخ احتياطي:** Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/مقاصة وتخصيص/توقعات مقاصة/اعمار مرتجعة/كشوف بنوك وأطراف) بفلاتر واجماليات، CSV ذهاب وعودة، ونسخة JSON احتياطية اصدار 4 مع استعادة اصدار 3 و4.
 - **تقارير طباعة:** قائمة الاستحقاقات، تقرير المرتجعة والمتابعة، كشوف
   البنوك، كشوف الأطراف، وطباعة الصفحة A4.
 - **وسيط مقاصة:** المودع والمقدم يبقيان في وسيط بحساب وتاريخ حسم متوقع حتى الحسم، مع متاخر الحسم وناقص البيانات، فلا يعدان نقدا في البنك.
@@ -82,30 +87,44 @@ SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام S
 | وارد يستحق هذا الأسبوع (4 شيكات) | 120,050 ج.م |
 | وارد متأخر ولم يُودع بعد (شيك واحد) | 36,500 ج.م |
 | وارد بلا إيداع منذ أكثر من 30 يومًا (شيكان) | 121,500 ج.م |
-| مرتجعة: 3 شيكات (وارد 80,000 + صادر 14,200) | 94,200 ج.م |
+| مرتجعة: 4 شيكات (وارد 98,600 + صادر 14,200) | 112,800 ج.م |
+| اعمار المرتجعة: 0-7 / 8-30 / 31-60 / اكثر من 60 يوما | شيك في كل فئة: 14,200 / 47,000 / 18,600 / 33,000 ج.م |
+| مرتجعة مغطاة ببديل / غير مغطاة | 47,000 / 65,800 ج.م |
+| متابعات مرتجعة متاخرة عن موعدها | شيكان (51,600 ج.م) |
+| توقعات 30 يوما برصيد افتتاحي صفر: وارد متوقع / صادر متوقع | 456,050 / 128,950 ج.م |
+| توقعات 30 يوما: صافي ورصيد نهاية الاجل / ادنى رصيد متوقع | 327,100 ج.م / 36,500 ج.م بتاريخ 2026-12-26 |
+| خارج اجل 30 يوما: وارد / صادر قائم | 51,200 / 79,300 ج.م |
 | صادر يستحق خلال 30 يومًا (4 شيكات) | 157,150 ج.م |
 | وارد محصّل / مظهّر / ملغي | 210,000 / 19,500 / 24,900 ج.م |
 | صادر مصروف / ملغي | 175,000 / 11,900 ج.م |
-| إجمالي السجل (18 واردًا + 12 صادرًا) | 841,650 / 409,350 ج.م |
+| إجمالي السجل (19 واردًا + 12 صادرًا) | 860,250 / 409,350 ج.م |
 
 ## التشغيل محليًا
 
 **الويب:** افتح `index.html` في أي متصفح — ملف واحد، بلا أي مكتبات خارجية
 وبلا اتصال بالإنترنت. غيّر تاريخ التقييم فتتحدث الاستحقاقات والتنبيهات فورًا.
 
-**Excel:** افتح `cheque-register-control.xlsx` — 8 شيتات عربية RTL:
+**Excel:** افتح `cheque-register-control.xlsx` — 10 شيتات عربية RTL:
 
 1. **شرح** — ما الملف ولمن وكيف يُستخدم، ونطاقه بصدق.
 2. **إعدادات** — تاريخ التقييم، حدود التنبيه (بلا إيداع / يستحق قريبًا /
-   أفق الصادر)، وقائمة البنوك لقوائم التحقق.
-3. **سجل الشيكات الواردة** — إدخال أصفر، و«مبلغ قائم» وأيام الاستحقاق
-   والتنبيه معادلات زرقاء، وقائمة حالة منسدلة.
+   أفق الصادر)، ورصيد بنكي افتتاحي اختياري يدخله المستخدم لتوقعات
+   المقاصة (قيمته في SAMPLE صفر)، وقائمة البنوك لقوائم التحقق.
+3. **سجل الشيكات الواردة** — إدخال أصفر يشمل موعد المتابعة القادم
+   وتاريخ الحسم المتوقع، و«مبلغ قائم» وأيام الاستحقاق والتنبيه والتاريخ
+   البنكي المتوقع وايام منذ الارتجاع والمغطى ببديل وغير المغطى معادلات
+   زرقاء، وقائمة حالة منسدلة.
 4. **سجل الشيكات الصادرة** — نفس البنية بحالات الصادر.
 5. **تقويم الاستحقاق** — فترات أسبوعية بـ `SUMIFS`/`COUNTIFS` على عمود
    «مبلغ قائم»، وصافي كل فترة، وفحصا تغطية.
 6. **لوحة المتابعة** — 15 مؤشرًا كلها معادلات من السجلين، بلا أرقام ثابتة.
 7. **مقاصة وتخصيص** — وسيط مقاصة وتخصيص وسلاسل تظهير واستبدال مع فحصي وسيط صفريين.
-8. **فحوصات** — 10 فحوص صفرية يجب أن تبقى 0.00.
+8. **توقعات المقاصة** — حركة بنك متوقعة اسبوعيا لاجل 90 يوما بمعادلات
+   حية من التاريخ البنكي المتوقع في السجلين، مع صافي تراكمي ورصيد
+   متوقع وادنى رصيد متوقع وتاريخ نهاية اسبوعه وتنبيه السالب وخارج الاجل.
+9. **اعمار المرتجعة** — فئات الاعمار الاربع بمعادلات حية من السجلين
+   وتفصيل الاقدم اولا بموعد المتابعة وفحصي تطابق صفريين.
+10. **فحوصات** — 10 فحوص صفرية يجب أن تبقى 0.00.
 
 الأصفر إدخال، والأزرق معادلات (`SUMIFS` / `COUNTIFS`)، وصفوف احتياطية حتى
 الصف 63 مجهزة بمعادلات محروسة، وتحقق من البيانات للحالة والبنك والمبلغ
@@ -113,7 +132,7 @@ SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام S
 خارجية. لإعادة بناء الملف: `python3 build_workbook.py` (يتطلب `openpyxl`).
 
 **CSV:** `sample-data.csv` بنفس صيغة تصدير الويب:
-`id,type,cheque_no,bank,party,issue_date,due_date,amount_egp,invoice_ref,status,status_date,follow_up_note,replacement_link,clearing_account,clearing_due,allocation,endorsement_chain`
+`id,type,cheque_no,bank,party,issue_date,due_date,amount_egp,invoice_ref,status,status_date,follow_up_note,replacement_link,clearing_account,clearing_due,allocation,endorsement_chain,follow_up_date`
 — حيث `type` هي `received`/`issued` و`status` هي
 `received/deposited/cleared/bounced/endorsed/cancelled` للوارد و
 `issued/presented/cleared/bounced/cancelled` للصادر، والاستيراد يقبل نفس
@@ -128,6 +147,8 @@ SAMPLE اختيارية ومُعلَّمة. أسماء وبنوك وأرقام S
 - لا يقدم مشورة مصرفية أو قانونية بشأن الشيكات المرتجعة أو التظهير أو
   المواعيد — لبيانات حقيقية راجع بنكك ومستشارك المختص.
 - الحفظ في المتصفح محلي (localStorage) وغير مضمون؛ لا حسابات ولا مزامنة — النسخة الاحتياطية JSON مسؤوليتك.
+- توقعات المقاصة مبنية على التواريخ المتوقعة لشيكات السجل فقط وليست
+  ضمانا من البنك، والرصيد الافتتاحي رقم يدخله المستخدم بنفسه.
 
 ## التوافق
 
@@ -149,19 +170,19 @@ python3 tests/run_tests.py
 
 ## English summary
 
-An Arabic RTL, single-file web demo plus an 8-sheet Excel workbook for the
+An Arabic RTL, single-file web demo plus a 10-sheet Excel workbook for the
 **cheque lifecycle register**: post-dated cheques received from customers
 (received → deposited → cleared / bounced / endorsed over / cancelled) and
 issued to suppliers (issued → presented → cleared / bounced / cancelled),
 with cheque number, bank, drawer/payee, issue and maturity dates, linked
 invoice reference, status date stamps, bounced-cheque follow-up notes and
-replacement-cheque links, clearing suspense with account and expected clearing date, invoice allocation with unallocated remainder, endorsement chains by type and guarantee, and replacement chains with uncovered amount. KPIs cover outstanding received/issued, due this
+replacement-cheque links, clearing suspense with account and expected clearing date, invoice allocation with unallocated remainder, endorsement chains by type and guarantee, replacement chains with uncovered amount, a bank clearing forecast for 30/60/90 days (daily or weekly inflow, outflow, net, running cumulative net and projected balance from an optional user-entered opening balance, with lowest projected balance, its date and a negative-balance warning; a forecast from expected dates, not a bank guarantee), and returned-cheque follow-up aging (0-7, 8-30, 31-60 and over 60 days since return, oldest first, replaced versus still uncovered without double counting, and an optional next follow-up date per cheque with overdue follow-ups flagged). KPIs cover outstanding received/issued, due this
 week, overdue-not-deposited, bounced count and value, issued due in the next
 30 days and net cheque position, plus a weekly maturity calendar, an
 attention list (due soon, bounced, stale undeposited over 30 days), filters
 that update KPIs/table/charts together, strictly validated CRUD with legal
 status transitions, Excel/CSV import with preview and numbered row errors,
-formatted Excel export, JSON backup/restore, print reports (maturities,
+formatted Excel export with forecast and returned-aging sheets, JSON backup v4 with v3 restore, print reports (maturities,
 bounced, bank and party statements), an Arabic in-app guide, empty start
 with optional labelled SAMPLE, double-confirmation wipe, and live
 zero-difference checks. Local browser data only and not guaranteed — keep

@@ -47,8 +47,8 @@
 
     <rect x="372" y="272" width="232" height="112" rx="16" fill="#fffdf6" stroke="#ddd3ba"/>
     <rect x="372" y="272" width="232" height="8" rx="4" fill="#b3261e"/>
-    <text x="580" y="310" text-anchor="end" font-size="18" font-weight="700" fill="#68766e">مرتجعة (3 شيكات)</text>
-    <text x="580" y="356" text-anchor="end" font-size="33" font-weight="800" fill="#0d3b3e">94,200 ج.م</text>
+    <text x="580" y="310" text-anchor="end" font-size="18" font-weight="700" fill="#68766e">مرتجعة (4 شيكات)</text>
+    <text x="580" y="356" text-anchor="end" font-size="33" font-weight="800" fill="#0d3b3e">112,800 ج.م</text>
 
     <rect x="84" y="272" width="264" height="112" rx="16" fill="#fffdf6" stroke="#ddd3ba"/>
     <rect x="84" y="272" width="264" height="8" rx="4" fill="#b98a2f"/>

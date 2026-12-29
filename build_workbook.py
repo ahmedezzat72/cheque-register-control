@@ -5,7 +5,9 @@ Cheque lifecycle register (distinct from bank-statement matching and from
 customer-collections aging): received cheques (received -> deposited ->
 cleared / bounced / endorsed / cancelled) and issued cheques (issued ->
 presented -> cleared / bounced / cancelled), maturity calendar, bounced
-follow-up with replacement link, and zero-difference checks. v3: clearing suspense, invoice allocation, endorsement chain, replacement chain.
+follow-up with replacement link, and zero-difference checks. v3: clearing suspense, invoice allocation, endorsement chain, replacement chain. v4: bank clearing forecast (weekly, 90 days,
+opening balance input) and returned-cheque follow-up aging with next
+follow-up date.
 
 Yellow cells = inputs. Blue cells = formulas (SUMIFS / COUNTIFS).
 Spare rows carry guarded formulas so new cheques just work.
@@ -39,12 +41,13 @@ RECEIVED = [
     ("R-10", "910260", "بنك الواحة", "شركة الساحل للضيافة", date(2026,12,15), date(2027,1,20), 78000, "INV-S-352", "مستلم", date(2026,12,15), "", ""),
     ("R-11", "664018", "بنك الشروق", "مكتبات المعرفة", date(2026,11,10), date(2026,12,10), 19500, "INV-S-298", "مظهّر للغير", date(2026,11,25), "تم التظهير لمورد — SAMPLE", ""),
     ("R-12", "664030", "بنك الشروق", "مكتبات المعرفة", date(2026,12,18), date(2026,12,28), 22750, "INV-S-358", "مستلم", date(2026,12,18), "يستحق هذا الأسبوع", ""),
-    ("R-13", "221540", "بنك الوادي", "شركة البرج للإلكترونيات", date(2026,10,1), date(2026,11,1), 33000, "INV-S-255", "مرتجع", date(2026,11,3), "مرتجع — في انتظار شيك بديل أو تحويل", ""),
+    ("R-13", "221540", "بنك الوادي", "شركة البرج للإلكترونيات", date(2026,9,1), date(2026,10,1), 33000, "INV-S-255", "مرتجع", date(2026,10,3), "مرتجع — في انتظار شيك بديل أو تحويل", ""),
     ("R-14", "221601", "بنك الوادي", "شركة البرج للإلكترونيات", date(2026,12,20), date(2027,2,1), 51200, "INV-S-366", "مستلم", date(2026,12,20), "", ""),
     ("R-15", "448812", "بنك الرمال", "مطاعم الحديقة", date(2026,11,28), date(2026,12,26), 16400, "INV-S-333", "مودع بالبنك", date(2026,12,26), "أُودع اليوم — SAMPLE", ""),
     ("R-16", "448830", "بنك الرمال", "مطاعم الحديقة", date(2026,12,12), date(2027,1,12), 24900, "INV-S-345", "ملغي", date(2026,12,19), "أُلغي واستُبدل بتحويل بنكي", ""),
     ("R-17", "119377", "بنك الواحة", "شركة الأفق للتجارة", date(2026,8,15), date(2026,9,15), 60000, "INV-S-210", "محصّل", date(2026,9,16), "تم التحصيل والإضافة", ""),
     ("R-18", "119402", "بنك الواحة", "شركة النور للتوريدات", date(2026,12,22), date(2026,12,31), 38900, "INV-S-370", "مستلم", date(2026,12,22), "يستحق هذا الأسبوع", ""),
+    ("R-19", "771940", "بنك الشروق", "مؤسسة الربيع للأغذية", date(2026,10,20), date(2026,11,20), 18600, "INV-S-276", "مرتجع", date(2026,11,22), "مرتجع — وعد بسداد جزئي ومتابعة اسبوعية — SAMPLE", ""),
 ]
 ISSUED = [
     ("I-01", "500101", "بنك الواحة", "مورد التغليف الحديث", date(2026,12,1), date(2027,1,2), 44000, "PUR-S-410", "مصدر", date(2026,12,1), "تأكد من الرصيد قبل الاستحقاق", ""),
@@ -52,7 +55,7 @@ ISSUED = [
     ("I-03", "500103", "بنك الواحة", "مؤسسة الخضار الطازج", date(2026,12,10), date(2026,12,29), 18750, "PUR-S-419", "مصدر", date(2026,12,10), "يستحق هذا الأسبوع", ""),
     ("I-04", "500104", "بنك الواحة", "شركة الصيانة المتكاملة", date(2026,10,20), date(2026,11,20), 26000, "PUR-S-360", "مصروف", date(2026,11,21), "تم الصرف", ""),
     ("I-05", "500105", "بنك الواحة", "مورد التغليف الحديث", date(2026,12,18), date(2027,1,25), 58000, "PUR-S-430", "مصدر", date(2026,12,18), "ضمن أفق 30 يومًا", ""),
-    ("I-06", "500106", "بنك الواحة", "شركة النظافة الشاملة", date(2026,11,1), date(2026,12,1), 14200, "PUR-S-341", "مرتجع", date(2026,12,2), "مرتجع — تسوية فورية مع المورد ومراجعة الرصيد", ""),
+    ("I-06", "500106", "بنك الواحة", "شركة النظافة الشاملة", date(2026,11,1), date(2026,12,1), 14200, "PUR-S-341", "مرتجع", date(2026,12,21), "مرتجع — تسوية فورية مع المورد ومراجعة الرصيد", ""),
     ("I-07", "500107", "بنك الواحة", "مؤسسة الأثاث المكتبي", date(2026,9,10), date(2026,10,10), 72000, "PUR-S-310", "مصروف", date(2026,10,11), "تم الصرف", ""),
     ("I-08", "500108", "بنك الواحة", "شركة الاتصالات التجارية", date(2026,12,22), date(2027,2,10), 21300, "PUR-S-438", "مصدر", date(2026,12,22), "", ""),
     ("I-09", "500109", "بنك الواحة", "مورد التغليف الحديث", date(2026,11,25), date(2026,12,24), 29800, "PUR-S-402", "مقدّم للصرف", date(2026,12,24), "قُدّم للصرف وفي انتظار الخصم", ""),
@@ -60,6 +63,12 @@ ISSUED = [
     ("I-11", "500111", "بنك الواحة", "مؤسسة الخضار الطازج", date(2026,11,5), date(2026,12,5), 11900, "PUR-S-375", "ملغي", date(2026,11,6), "أُلغي قبل التسليم للمورد", ""),
     ("I-12", "500112", "بنك الواحة", "شركة الصيانة المتكاملة", date(2026,8,20), date(2026,9,20), 45500, "PUR-S-290", "مصروف", date(2026,9,21), "تم الصرف", ""),
 ]
+
+# v4 SAMPLE extras by cheque id: next follow-up date / expected clearing date
+FOLLOW_UP = {"R-07": date(2026,12,28), "R-13": date(2026,12,10),
+             "R-19": date(2026,12,20), "I-06": date(2026,12,29)}
+CLEARING_DUE = {"R-04": date(2026,12,28), "R-15": date(2026,12,29),
+                "I-09": date(2026,12,28)}
 
 RECV_STATUSES = ["مستلم", "مودع بالبنك", "محصّل", "مرتجع", "مظهّر للغير", "ملغي"]
 ISS_STATUSES = ["مصدر", "مقدّم للصرف", "مصروف", "مرتجع", "ملغي"]
@@ -97,6 +106,8 @@ ISS = "سجل الشيكات الصادرة"
 CAL = "تقويم الاستحقاق"
 DASH = "لوحة المتابعة"
 V3 = "مقاصة وتخصيص"
+FORECAST = "توقعات المقاصة"
+AGING = "اعمار المرتجعة"
 CHECKS = "فحوصات"
 
 FIRST, LAST = 4, 63          # register data rows (seed + spare rows)
@@ -104,6 +115,7 @@ ASOF_REF = f"'{SETTINGS}'!$B$4"
 STALE_REF = f"'{SETTINGS}'!$B$5"
 SOON_REF = f"'{SETTINGS}'!$B$6"
 HORIZON_REF = f"'{SETTINGS}'!$B$7"
+OPENING_REF = f"'{SETTINGS}'!$B$8"
 
 
 def setup_sheet(ws, title, widths, landscape=True, tab=TEAL2):
@@ -165,13 +177,17 @@ def add_list_validation(ws, formula, rng):
 
 def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
     ws = wb.create_sheet(title)
-    setup_sheet(ws, title, [9, 13, 15, 27, 13, 13, 15, 14, 14, 13, 34, 14, 15, 13, 30], tab=tab)
+    setup_sheet(ws, title, [9, 13, 15, 27, 13, 13, 15, 14, 14, 13, 34, 14, 15, 13, 30,
+                            14, 14, 15, 13, 14, 14], tab=tab)
     title_block(ws, title,
-                "بيانات SAMPLE خيالية • أصفر = إدخال • أزرق = معادلة • حدّث الحالة وتاريخها مع كل خطوة في دورة حياة الشيك", 15)
+                "بيانات SAMPLE خيالية • أصفر = إدخال • أزرق = معادلة • حدّث الحالة وتاريخها مع كل خطوة في دورة حياة الشيك", 21)
     header_row(ws, 3, ["المعرف", "رقم الشيك", "البنك", party_label, "تاريخ الإصدار",
                        "تاريخ الاستحقاق", "المبلغ (ج.م)", "الفاتورة المرتبطة", "الحالة",
                        "تاريخ الحالة", "ملاحظة متابعة", "رابط بديل/أصل",
-                       "مبلغ قائم", "أيام حتى الاستحقاق", "تنبيه"])
+                       "مبلغ قائم", "أيام حتى الاستحقاق", "تنبيه",
+                       "موعد المتابعة القادم", "تاريخ الحسم المتوقع",
+                       "التاريخ البنكي المتوقع", "ايام منذ الارتجاع",
+                       "مغطى ببديل", "غير مغطى"])
     out_cond = ",".join(f'$I{{r}}="{s}"' for s in outstanding)
     for r in range(FIRST, LAST + 1):
         row = seed[r - FIRST] if r - FIRST < len(seed) else None
@@ -185,15 +201,32 @@ def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
         put(ws, r, 13, f'=IF($A{r}="","",IF(OR({cond}),$G{r},0))', BLUE, MONEY)
         put(ws, r, 14, f'=IF($A{r}="","",$F{r}-{ASOF_REF})', BLUE, MONEY, NORMAL, CENTER)
         if title == RECV:
-            alert = (f'=IF($A{r}="","",IF($I{r}="مرتجع","⚠ مرتجع — متابعة وبديل",'
+            alert = (f'=IF($A{r}="","",IF(AND($P{r}<>"",$P{r}<{ASOF_REF},OR($I{r}="مرتجع",OR({cond}))),"⚠ متابعة متاخرة عن موعدها",'
+                     f'IF($I{r}="مرتجع","⚠ مرتجع — متابعة وبديل",'
                      f'IF(AND(OR({cond}),$F{r}<{ASOF_REF}),"⚠ تجاوز الاستحقاق",'
                      f'IF(AND($I{r}="مستلم",{ASOF_REF}-$E{r}>{STALE_REF}),"⚠ بلا إيداع منذ أكثر من "&{STALE_REF}&" يومًا",'
-                     f'IF(AND(OR({cond}),$F{r}<={ASOF_REF}+{SOON_REF}),"يستحق قريبًا","✓")))))')
+                     f'IF(AND(OR({cond}),$F{r}<={ASOF_REF}+{SOON_REF}),"يستحق قريبًا","✓"))))))')
         else:
-            alert = (f'=IF($A{r}="","",IF($I{r}="مرتجع","⚠ مرتجع — تسوية فورية",'
+            alert = (f'=IF($A{r}="","",IF(AND($P{r}<>"",$P{r}<{ASOF_REF},OR($I{r}="مرتجع",OR({cond}))),"⚠ متابعة متاخرة عن موعدها",'
+                     f'IF($I{r}="مرتجع","⚠ مرتجع — تسوية فورية",'
                      f'IF(AND(OR({cond}),$F{r}<{ASOF_REF}),"⚠ تجاوز الاستحقاق",'
-                     f'IF(AND(OR({cond}),$F{r}<={ASOF_REF}+{SOON_REF}),"يستحق قريبًا — جهّز الرصيد","✓"))))')
+                     f'IF(AND(OR({cond}),$F{r}<={ASOF_REF}+{SOON_REF}),"يستحق قريبًا — جهّز الرصيد","✓")))))')
         put(ws, r, 15, alert, BLUE)
+        cheque_id = vals[0]
+        put(ws, r, 16, FOLLOW_UP.get(cheque_id), YELLOW, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 17, CLEARING_DUE.get(cheque_id), YELLOW, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 18,
+            f'=IF($A{r}="","",IF(OR({cond}),IF(AND(OR($I{r}="مودع بالبنك",$I{r}="مقدّم للصرف"),$Q{r}<>""),$Q{r},$F{r}),""))',
+            BLUE, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 19, f'=IF(OR($A{r}="",$I{r}<>"مرتجع"),"",{ASOF_REF}-$J{r})',
+            BLUE, MONEY, NORMAL, CENTER)
+        put(ws, r, 20,
+            f'=IF(OR($A{r}="",$I{r}<>"مرتجع",$L{r}=""),0,'
+            f'SUMIFS($G${FIRST}:$G${LAST},$B${FIRST}:$B${LAST},$L{r},'
+            f'$I${FIRST}:$I${LAST},"<>مرتجع",$I${FIRST}:$I${LAST},"<>ملغي"))',
+            BLUE, MONEY, NORMAL, CENTER)
+        put(ws, r, 21, f'=IF(OR($A{r}="",$I{r}<>"مرتجع"),"",MAX(0,$G{r}-$T{r}))',
+            BLUE, MONEY, NORMAL, CENTER)
     add_list_validation(ws, '"' + ",".join(statuses) + '"', f"I{FIRST}:I{LAST}")
     add_list_validation(ws, f"'{SETTINGS}'!$A$11:$A$18", f"C{FIRST}:C{LAST}")
     dv = DataValidation(type="decimal", operator="greaterThan", formula1="0",
@@ -209,7 +242,7 @@ def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
         FormulaRule(formula=[f'ISNUMBER(SEARCH("⚠",O{FIRST}))'],
                     fill=PatternFill("solid", fgColor="FCE5CD"),
                     font=Font(bold=True, color="7A3B00")))
-    ws.print_area = f"A1:O{LAST}"
+    ws.print_area = f"A1:U{LAST}"
     return ws
 
 
@@ -249,6 +282,8 @@ def build():
         ("تقويم الاستحقاق", "الشيكات القائمة فقط، مجمعة أسبوعيًا من تاريخ التقييم، واردًا وصادرًا، مع صافي كل فترة."),
         ("لوحة المتابعة", "المؤشرات الرئيسية كلها معادلات SUMIFS/COUNTIFS من السجلين — لا أرقام ثابتة."),
         ("مقاصة وتخصيص v3", "المودع والمقدم في وسيط مقاصة حتى الحسم لا نقد بنك، والتخصيص فاتورة:مبلغ مع غير مخصص، وسلسلة التظهير حلقات بنوع وضمان، وسلسلة الاستبدال تربط المرتجع ببديله مع غير المغطى من غير مضاعفة."),
+        ("توقعات المقاصة v4", "حركة بنك متوقعة اسبوعيا لاجل 90 يوما من تاريخ التقييم: وارد قائم متوقع دخوله وصادر قائم متوقع خروجه بالتاريخ البنكي المتوقع في السجلين، مع صافي تراكمي ورصيد متوقع من رصيد افتتاحي تدخله في اعدادات، وادنى رصيد متوقع وتنبيه ان صار سالبا. توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك."),
+        ("اعمار المرتجعة v4", "الشيكات المرتجعة باعمارها منذ تاريخ الارتجاع في فئات 0-7 و8-30 و31-60 واكثر من 60 يوما، مع المغطى ببديل وغير المغطى وموعد المتابعة القادم، والمتاخر منه يظهر في تنبيه السجل."),
         ("فحوصات", "كل فرق يجب أن يكون 0.00: كل شيك في حالة واحدة، ومجموع الحالات يساوي إجمالي السجل."),
         ("إضافة شيك جديد", "املأ الصف الأصفر التالي في السجل المناسب (المعرف، الرقم، البنك، الطرف، التواريخ، المبلغ، الفاتورة، الحالة)."),
         ("النطاق بصدق", "أداة عرض وتعلم بمحفظة أعمال، ببيانات SAMPLE خيالية بالكامل — ليست بيانات شيكات أو بنوك حقيقية، وليست نظامًا محاسبيًا متكاملًا، ولا استشارة مصرفية أو قانونية. لبيانات حقيقية راجع بنكك ومحاسبك المختص."),
@@ -272,6 +307,7 @@ def build():
         ("تنبيه بلا إيداع بعد (يوم)", 30, MONEY, "شيك وارد «مستلم» منذ أكثر من هذه المدة يظهر في التنبيهات."),
         ("يستحق قريبًا خلال (يوم)", 7, MONEY, "أفق «هذا الأسبوع» للوارد القائم."),
         ("أفق الشيكات الصادرة (يوم)", 30, MONEY, "الصادر القائم المستحق خلال هذه المدة في اللوحة."),
+        ("رصيد بنكي افتتاحي (يدخله المستخدم)", 0, MONEY, "اختياري لتوقعات المقاصة فقط، وقيمته في SAMPLE صفر. ليس رصيدا حقيقيا."),
     ]
     for i, (label, value, fmt, note) in enumerate(settings):
         r = 4 + i
@@ -439,6 +475,118 @@ def build():
     put(ws,20,5,"=SUM(E7:E12)",BLUE,MONEY,BOLD,CENTER)
     put(ws,20,6,"=SUM(F7:F12)",BLUE,MONEY,BOLD,CENTER)
     ws.freeze_panes="A4"; ws.print_area="A1:G20"
+
+    # ------------------------------------------- توقعات المقاصة v4
+    ws = wb.create_sheet(FORECAST)
+    setup_sheet(ws, FORECAST, [20, 14, 14, 18, 18, 18, 18, 18], landscape=True, tab=TEAL2)
+    title_block(ws, "توقعات حركة البنك من المقاصة — 90 يوما اسبوعيا",
+                "وارد وصادر قائم بالتاريخ البنكي المتوقع • توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك • SAMPLE", 8)
+    header_row(ws, 3, ["الفترة", "من", "الى", "وارد متوقع (ج.م)", "صادر متوقع (ج.م)",
+                       "صافي الفترة (ج.م)", "صافي تراكمي (ج.م)", "رصيد متوقع (ج.م)"])
+    ws.auto_filter.ref = None
+    for i in range(13):
+        r = 4 + i
+        put(ws, r, 1, f"اسبوع {i + 1}", LIGHT_FILL if i % 2 == 0 else None, font=BOLD, align=CENTER)
+        put(ws, r, 2, f"={ASOF_REF}+{i * 7}", BLUE, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 3, f"=MIN(B{r}+6,{ASOF_REF}+89)", BLUE, DATEFMT, NORMAL, CENTER)
+        for col, sheet in ((4, RECV), (5, ISS)):
+            crit = [("M", '">0"'), ("R", f'"<="&C{r}')]
+            if i > 0:
+                crit.append(("R", f'">="&B{r}'))
+            put(ws, r, col, "=" + sumifs(sheet, "G", *crit), BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 6, f"=D{r}-E{r}", BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 7, f"=SUM($F$4:F{r})", BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 8, f"={OPENING_REF}+G{r}", BLUE, MONEY, BOLD, CENTER)
+    put(ws, 17, 1, "الاجمالي خلال 90 يوما", ACCENT_FILL, font=WHITE_BOLD, align=CENTER)
+    for col in (4, 5, 6):
+        letter = get_column_letter(col)
+        put(ws, 17, col, f"=SUM({letter}4:{letter}16)", BLUE, MONEY, BOLD, CENTER)
+    put(ws, 17, 7, "=G16", BLUE, MONEY, BOLD, CENTER)
+    put(ws, 17, 8, "=H16", BLUE, MONEY, BOLD, CENTER)
+    summary = [
+        (19, "رصيد بنكي افتتاحي (يدخله المستخدم، من اعدادات)", f"={OPENING_REF}", MONEY),
+        (20, "ادنى رصيد متوقع في نهاية اسبوع", "=MIN(H4:H16)", MONEY),
+        (21, "تاريخ نهاية اسبوع ادنى رصيد متوقع", "=INDEX(C4:C16,MATCH(D20,H4:H16,0))", DATEFMT),
+        (22, "تنبيه الرصيد المتوقع السالب",
+         '=IF(D20<0,"تحذير: الرصيد المتوقع يصير سالبا","لا رصيد متوقع سالب في الاجل")', None),
+        (23, "وارد قائم خارج الاجل (بعد 90 يوما)",
+         "=" + sumifs(RECV, "G", ("M", '">0"'), ("R", f'">"&{ASOF_REF}+89')), MONEY),
+        (24, "صادر قائم خارج الاجل (بعد 90 يوما)",
+         "=" + sumifs(ISS, "G", ("M", '">0"'), ("R", f'">"&{ASOF_REF}+89')), MONEY),
+    ]
+    for r, label, formula, fmt in summary:
+        ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=3)
+        put(ws, r, 1, label, LIGHT_FILL, font=BOLD)
+        put(ws, r, 4, formula, BLUE, fmt, BOLD, CENTER)
+    ws.merge_cells("A26:H26")
+    put(ws, 26, 1, "ملاحظة: ما فات موعده البنكي المتوقع يدخل في الاسبوع الاول. التوقعات من شيكات هذا السجل فقط ولا تشمل اي حركة بنكية اخرى.",
+        font=SMALL)
+    ws.conditional_formatting.add("H4:H16",
+        CellIsRule(operator="lessThan", formula=["0"],
+                   fill=PatternFill("solid", fgColor="F4CCCC"),
+                   font=Font(bold=True, color="9C0006")))
+    ws.freeze_panes = "A4"
+    ws.print_area = "A1:H26"
+
+    # ------------------------------------------- اعمار المرتجعة v4
+    ws = wb.create_sheet(AGING)
+    setup_sheet(ws, AGING, [22, 14, 28, 14, 14, 16, 16, 16, 16, 14, 14],
+                landscape=True, tab=GOLD)
+    title_block(ws, "اعمار متابعة الشيكات المرتجعة",
+                "الايام منذ تاريخ الارتجاع • مغطى ببديل وغير مغطى من غير مضاعفة الاصل • SAMPLE", 11)
+    header_row(ws, 3, ["الفئة العمرية", "عدد الشيكات", "قيمة المرتجعة (ج.م)", "غير مغطى (ج.م)"])
+    ws.auto_filter.ref = None
+    age_buckets = [("0-7 ايام", 0, 7), ("8-30 يوما", 8, 30),
+                   ("31-60 يوما", 31, 60), ("اكثر من 60 يوما", 61, None)]
+    for i, (label, lo, hi) in enumerate(age_buckets):
+        r = 4 + i
+        put(ws, r, 1, label, LIGHT_FILL if i % 2 == 0 else None, font=BOLD, align=CENTER)
+        crit = [("I", '"مرتجع"'), ("S", f'">={lo}"')]
+        if hi is not None:
+            crit.append(("S", f'"<={hi}"'))
+        put(ws, r, 2, "=" + countifs(RECV, *crit) + "+" + countifs(ISS, *crit),
+            BLUE, MONEY, NORMAL, CENTER)
+        put(ws, r, 3, "=" + sumifs(RECV, "G", *crit) + "+" + sumifs(ISS, "G", *crit),
+            BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 4, "=" + sumifs(RECV, "U", *crit) + "+" + sumifs(ISS, "U", *crit),
+            BLUE, MONEY, BOLD, CENTER)
+    put(ws, 8, 1, "الاجمالي", ACCENT_FILL, font=WHITE_BOLD, align=CENTER)
+    for col in (2, 3, 4):
+        letter = get_column_letter(col)
+        put(ws, 8, col, f"=SUM({letter}4:{letter}7)", BLUE, MONEY, BOLD, CENTER)
+    header_row(ws, 10, ["الشيك", "النوع", "الطرف", "تاريخ الارتجاع", "ايام منذ الارتجاع",
+                        "الفئة", "المبلغ (ج.م)", "مغطى ببديل", "غير مغطى",
+                        "موعد المتابعة", "متابعة متاخرة"])
+    detail = [
+        ("221540", "وارد", "شركة البرج للإلكترونيات", date(2026,10,3), 33000, 0, date(2026,12,10)),
+        ("771940", "وارد", "مؤسسة الربيع للأغذية", date(2026,11,22), 18600, 0, date(2026,12,20)),
+        ("330741", "وارد", "مجموعة التلال للتوزيع", date(2026,12,2), 47000, 47000, date(2026,12,28)),
+        ("500106", "صادر", "شركة النظافة الشاملة", date(2026,12,21), 14200, 0, date(2026,12,29)),
+    ]
+    for i, (no, kind, party, status_date, amount, covered, follow) in enumerate(detail):
+        r = 11 + i
+        put(ws, r, 1, no, LIGHT_FILL if i % 2 == 0 else None, font=BOLD, align=CENTER)
+        put(ws, r, 2, kind, align=CENTER)
+        put(ws, r, 3, party)
+        put(ws, r, 4, status_date, None, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 5, f"={ASOF_REF}-D{r}", BLUE, MONEY, NORMAL, CENTER)
+        put(ws, r, 6, f'=IF(E{r}<=7,"0-7 ايام",IF(E{r}<=30,"8-30 يوما",'
+                      f'IF(E{r}<=60,"31-60 يوما","اكثر من 60 يوما")))',
+            BLUE, None, NORMAL, CENTER)
+        put(ws, r, 7, amount, None, MONEY, BOLD, CENTER)
+        put(ws, r, 8, covered, None, MONEY, NORMAL, CENTER)
+        put(ws, r, 9, f"=MAX(0,G{r}-H{r})", BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 10, follow, YELLOW, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 11, f'=IF(AND(J{r}<>"",J{r}<{ASOF_REF}),"متاخرة","لا")',
+            BLUE, None, BOLD, CENTER)
+    put(ws, 16, 1, "فحص: اجمالي فئات الاعمار − مرتجعة اللوحة", LIGHT_FILL, font=BOLD)
+    ws.merge_cells("A16:B16")
+    put(ws, 16, 3, f"=C8-'{DASH}'!B12", BLUE, MONEY2, BOLD, CENTER)
+    put(ws, 17, 1, "فحص: غير مغطى الفئات − غير مغطى التفصيل", LIGHT_FILL, font=BOLD)
+    ws.merge_cells("A17:B17")
+    put(ws, 17, 3, "=D8-SUM(I11:I14)", BLUE, MONEY2, BOLD, CENTER)
+    ws.freeze_panes = "A4"
+    ws.print_area = "A1:K17"
 
     # ------------------------------------------------------------- فحوصات
     ws = wb.create_sheet(CHECKS)

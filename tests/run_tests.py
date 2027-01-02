@@ -12,7 +12,12 @@ double counting, overdue follow-up flags, backup v4 + v3 migration,
 forecast/aging export sheets, and no shadda in added Arabic. v4 custody
 add-on: custody/handover parsing, deposit batches per bank/date with zero
 diff, party risk bounce rate, duplicate numbers across banks, dark theme,
-Home-first workbook with back-to-home links and guide last.
+Home-first workbook with back-to-home links and guide last. v5:
+cheque-book/leaf inventory (used/void/remaining/next leaf/gaps, overlap
+refusal), void register with approver different from preparer and leaf
+consumption, bank statement line matching (matched/diff/unmatched, zero
+check), stop-payment log (active/expired/closed), image reference note,
+backup v5 with v3/v4 migration, 13-sheet workbook.
 """
 import csv
 import json
@@ -208,6 +213,16 @@ for token, label in [
     ("الحساب الوسيط للمقاصة", "clearing suspense"), ("غير مخصص", "unallocated"),
     ("سلسلة التظهير", "endorsement chain"), ("سلسلة استبدال", "replacement chain"),
     ("غير مضمونة الحفظ", "local data warning"),
+    ("الإصدار 5 — 02/01/2027", "v5 version note"),
+    ("دفاتر الشيكات والملغي وكشف البنك وايقاف الصرف", "v5 panel"),
+    ("الورقة التالية", "next leaf"), ("فجوات غير مفسرة", "unexplained gaps"),
+    ("معتمد الالغاء (مختلف عن المعد)", "void approver field"),
+    ("تاريخ سطر كشف البنك", "statement date field"),
+    ("غير مطابق بعد", "unmatched cleared"),
+    ("تعليمة ايقاف صرف", "stop payment instruction"),
+    ("مرجع صورة الشيك (نص فقط، بلا رفع)", "image reference note only"),
+    ("حفظ دفتر الشيكات", "book form"),
+    ("طباعة دفاتر وملغي وكشف وايقاف", "v5 print report"),
 ]:
     check(f"web v2: {label}", token in html)
 
@@ -304,6 +319,45 @@ const custodyImport=rowsToCheques([
 const followImport=rowsToCheques([
   ["النوع","رقم الشيك","البنك","الطرف","تاريخ الإصدار","تاريخ الاستحقاق","المبلغ","الحالة","موعد المتابعة القادم"],
   ["وارد","777","بنك أ","عميل أ","2026-12-01","2026-12-31","1000","مرتجع","2026-12-20"]]);
+const v5seed=v5Summary(SEED.cheques,SEED.chequeBooks,SEED.asOf);
+const gapBook=chequeBookSummary(
+  [{{id:"B1",code:"B1",bank:"بنك أ",first:"000101",last:"000110",receivedDate:"2026-12-01",custodian:"خزنة"}}],
+  [{{id:"G1",type:"issued",no:"000101",bank:"بنك أ",party:"م",amount:10,status:"issued"}},
+   {{id:"G2",type:"issued",no:"000103",bank:"بنك أ",party:"م",amount:20,status:"cancelled"}},
+   {{id:"G3",type:"issued",no:"000999",bank:"بنك أ",party:"م",amount:30,status:"issued"}}]);
+const overlapBook=validateBook({{code:"B2",bank:"بنك الواحة",first:"500120",last:"500140"}},
+  SEED.chequeBooks,null);
+const badRangeBook=validateBook({{code:"B3",bank:"بنك أ",first:"200",last:"100",custodian:"خ"}},[],null);
+const samePerson=validateCheque({{type:"issued",no:"777003",bank:"بنك جديد",party:"م",
+  issue:"2026-12-01",due:"2026-12-31",amount:100,status:"cancelled",statusDate:"2026-12-02",
+  preparedBy:"احمد",voidReason:"خطا",voidApprover:"احمد"}},SEED.cheques,null);
+const stopNoReason=validateCheque({{type:"issued",no:"777004",bank:"بنك جديد",party:"م",
+  issue:"2026-12-01",due:"2027-01-31",amount:100,status:"issued",statusDate:"2026-12-01",
+  stopDate:"2026-12-23"}},SEED.cheques,null);
+const stopSynth=stopPayments([
+  {{id:"S1",type:"issued",no:"1",bank:"ب",party:"م",amount:10,status:"issued",
+    stopDate:"2026-12-01",stopUntil:"2026-12-20",stopReason:"فقدان"}},
+  {{id:"S2",type:"issued",no:"2",bank:"ب",party:"م",amount:20,status:"cleared",
+    stopDate:"2026-12-01",stopUntil:"2027-02-01",stopReason:"فقدان"}}],"2026-12-26");
+const stmtSynth=statementMatching([
+  {{id:"M1",type:"received",no:"1",bank:"ب",party:"ع",amount:100,status:"cleared",
+    statusDate:"2026-12-10",statementDate:"2026-12-10",statementAmount:100}},
+  {{id:"M2",type:"issued",no:"2",bank:"ب",party:"م",amount:200,status:"cleared",
+    statusDate:"2026-12-11",statementDate:"2026-12-11",statementAmount:190}},
+  {{id:"M3",type:"issued",no:"3",bank:"ب",party:"م",amount:300,status:"cleared",
+    statusDate:"2026-12-12"}}]);
+const backup5=makeBackup(SEED.cheques,SEED.asOf,0,SEED.chequeBooks);
+const restored5=validateBackup(JSON.parse(JSON.stringify(backup5)));
+const v4data=JSON.parse(JSON.stringify(backup5));
+v4data.version=4; delete v4data.chequeBooks;
+v4data.cheques.forEach(c=>{{["preparedBy","voidReason","voidApprover","statementDate",
+  "statementAmount","stopDate","stopUntil","stopReason","stopReference","imageRef"]
+  .forEach(k=>delete c[k]);}});
+const restoredV4=validateBackup(v4data);
+const v5Import=rowsToCheques([
+  ["النوع","رقم الشيك","البنك","الطرف","تاريخ الإصدار","تاريخ الاستحقاق","المبلغ","الحالة","سبب الالغاء","معتمد الالغاء","المعد","تاريخ سطر كشف البنك"],
+  ["صادر","600001","بنك أ","مورد أ","2026-12-01","2027-01-15","1000","ملغي","خطا في المبلغ","مدير","محاسب",""],
+  ["وارد","600002","بنك أ","عميل أ","2026-12-01","2026-12-31","2000","محصل","","","","31/02/2026"]]);
 console.log(JSON.stringify({{k,
   fcSynth:{{d0:fcSynth.daily[0],d1:fcSynth.daily[1],d2:fcSynth.daily[2],w0:fcSynth.weekly[0],
     totalIn:fcSynth.totalIn,totalOut:fcSynth.totalOut,totalNet:fcSynth.totalNet,
@@ -357,6 +411,34 @@ console.log(JSON.stringify({{k,
   restored3Custody:(restored3.cheques.find(c=>c.id==="R-01")||{{}}).custody,
   restored4Batch:(restored4.cheques.find(c=>c.id==="R-04")||{{}}).depositBatch,
   excelCustody:excelXml.includes("حيازة ودفعات وخطر"),
+  excelBooks:buildExcelXml(SEED.cheques,SEED.asOf,0,SEED.chequeBooks)
+    .includes("دفاتر وملغي وكشف وايقاف"),
+  v5seed:{{books:v5seed.books.map(g=>[g.total,g.used,g.voided,g.remaining,
+      g.nextLeaf,g.gaps.length,g.check]),
+    outside:v5seed.outsideBook.length,
+    voids:[v5seed.voids.n,v5seed.voids.total,v5seed.voids.completeN,
+      v5seed.voids.leavesConsumed],
+    stmt:[v5seed.statement.clearedN,v5seed.statement.clearedTotal,
+      v5seed.statement.matchedN,v5seed.statement.matchedTotal,
+      v5seed.statement.diffN,v5seed.statement.diffTotal,
+      v5seed.statement.unmatchedN,v5seed.statement.unmatchedTotal,
+      v5seed.statement.check],
+    stops:[v5seed.stops.active.length,v5seed.stops.activeTotal,
+      v5seed.stops.expired.length]}},
+  gapBook:{{used:gapBook[0].used,voided:gapBook[0].voided,
+    remaining:gapBook[0].remaining,nextLeaf:gapBook[0].nextLeaf,
+    gaps:gapBook[0].gaps,check:gapBook[0].check}},
+  overlapErr:overlapBook.errors.length,badRangeErr:badRangeBook.errors.length,
+  samePersonErr:samePerson.errors,stopNoReasonErr:stopNoReason.errors,
+  stopSynth:[stopSynth.expired.length,stopSynth.closed.length,stopSynth.active.length],
+  stmtSynth:[stmtSynth.matchedN,stmtSynth.diffN,stmtSynth.diffTotal,
+    stmtSynth.unmatchedN,stmtSynth.check],
+  backup5Version:backup5.version,restored5Books:restored5.chequeBooks.length,
+  restored5Stop:(restored5.cheques.find(c=>c.id==="I-08")||{{}}).stopReference,
+  restoredV4Ok:restoredV4.ok,restoredV4Books:restoredV4.chequeBooks.length,
+  restoredV4Void:(restoredV4.cheques.find(c=>c.id==="I-11")||{{}}).voidReason,
+  v5Import:{{n:v5Import.cheques.length,errors:v5Import.errors,
+    approver:v5Import.cheques[0]&&v5Import.cheques[0].voidApprover}},
   excelForecast:excelXml.includes("توقعات المقاصة"),
   excelAging:excelXml.includes("أعمار المرتجعة"),
   excelFilter:excelXml.includes("AutoFilter"),
@@ -423,9 +505,9 @@ console.log(JSON.stringify({{k,
         check("JS JSON backup/restore round-trip + foreign backup rejected",
               res["restoredOk"] is True and res["restoredN"] == len(cheques)
               and res["badBackupOk"] is False, str(res))
-        check("JS formatted Excel export 9 sheets incl bounced + custody",
-              res["excelSheets"] == 9 and res["excelHasBounced"] is True
-              and res["excelCustody"] is True, str(res))
+        check("JS formatted Excel export 10 sheets incl bounced + custody + books",
+              res["excelSheets"] == 10 and res["excelHasBounced"] is True
+              and res["excelCustody"] is True and res["excelBooks"] is True, str(res))
         fcs = res["fcSynth"]
         check("JS forecast expected date: clearingDue preferred, due fallback, cleared excluded",
               fcs["expDep"] == "2026-12-28" and fcs["expRecv"] == "2026-12-20"
@@ -474,12 +556,46 @@ console.log(JSON.stringify({{k,
               str(res["agingSeed"]))
         check("JS overdue follow-ups flagged in attention list",
               res["attnFollow"] == 2 and res["agingSeed"]["overdueN"] == 2, str(res))
-        check("JS backup v4 keeps opening balance + follow-up dates",
-              res["backup4Version"] == 4 and res["restored4Opening"] == 12345
+        check("JS backup v5 keeps opening balance + follow-up dates",
+              res["backup4Version"] == 5 and res["restored4Opening"] == 12345
               and res["restored4Follow"] == "2026-12-10", str(res))
         check("JS backup v3 migration: restores, opening 0, follow-up blank",
               res["restored3Ok"] is True and res["restored3Opening"] == 0
               and res["restored3Follow"] == "", str(res))
+        check("JS v5 SAMPLE book leaves used/void/remaining/next, zero check",
+              res["v5seed"]["books"] == [[25, 11, 1, 13, "500113", 0, 0]]
+              and res["v5seed"]["outside"] == 0, str(res["v5seed"]))
+        check("JS v5 void register complete, leaf consumed",
+              res["v5seed"]["voids"] == [2, 36800, 2, 1], str(res["v5seed"]))
+        check("JS v5 statement matching matched/diff/unmatched, zero check",
+              res["v5seed"]["stmt"] == [7, 385000, 5, 243500, 1, -50, 1, 45500, 0],
+              str(res["v5seed"]))
+        check("JS v5 active stop payment in SAMPLE",
+              res["v5seed"]["stops"] == [1, 21300, 0], str(res["v5seed"]))
+        check("JS book gaps: skipped leaf is unexplained gap, next leaf after gap",
+              res["gapBook"] == {"used": 1, "voided": 1, "remaining": 8,
+                                 "nextLeaf": "000102", "gaps": ["000102"], "check": 0},
+              str(res["gapBook"]))
+        check("JS book overlap + reversed range refused",
+              res["overlapErr"] >= 1 and res["badRangeErr"] >= 1, str(res))
+        check("JS void approver must differ from preparer (hard error)",
+              any("يختلف عن معد" in e for e in res["samePersonErr"]), str(res))
+        check("JS stop payment without reason refused",
+              any("سبب ايقاف الصرف مطلوب" in e for e in res["stopNoReasonErr"]), str(res))
+        check("JS stop states expired/closed/active",
+              res["stopSynth"] == [1, 1, 0], str(res))
+        check("JS statement synthetic matched/diff/unmatched zero check",
+              res["stmtSynth"] == [1, 1, -10, 1, 0], str(res))
+        check("JS backup v5 keeps books + stop reference",
+              res["backup5Version"] == 5 and res["restored5Books"] == 1
+              and res["restored5Stop"] == "STOP-S-01", str(res))
+        check("JS backup v4 migration: restores, books empty, v5 fields blank",
+              res["restoredV4Ok"] is True and res["restoredV4Books"] == 0
+              and res["restoredV4Void"] == "", str(res))
+        check("JS Arabic v5 import + numbered bad statement-date error",
+              res["v5Import"]["n"] == 1 and len(res["v5Import"]["errors"]) == 1
+              and res["v5Import"]["errors"][0].startswith("صف ")
+              and res["v5Import"]["approver"] == "مدير", str(res["v5Import"]))
         check("JS old CSV without follow_up_date loads + Arabic follow-up import",
               res["oldCsvFollow"] == "" and res["followImport"] == {"n": 1, "follow": "2026-12-20"},
               str(res))
@@ -562,7 +678,10 @@ check("CSV header columns",
                                "status_date", "follow_up_note", "replacement_link",
                                "clearing_account", "clearing_due", "allocation", "endorsement_chain",
                                "follow_up_date", "custody", "handover_log",
-                               "deposit_batch", "deposit_date"])
+                               "deposit_batch", "deposit_date", "prepared_by",
+                               "void_reason", "void_approver", "statement_date",
+                               "statement_amount", "stop_date", "stop_until",
+                               "stop_reason", "stop_reference", "image_ref"])
 check("CSV row count = web seed", len(rows) == len(cheques))
 csv_by_id = {r["id"]: r for r in rows}
 check("CSV matches web seed row by row",
@@ -572,6 +691,9 @@ check("CSV matches web seed row by row",
           and csv_by_id[c["id"]]["type"] == c["type"]
           and csv_by_id[c["id"]]["due_date"] == date.fromisoformat(c["due"]).strftime("%d/%m/%Y")
           and csv_by_id[c["id"]]["follow_up_date"] == (date.fromisoformat(c["followUpDate"]).strftime("%d/%m/%Y") if c.get("followUpDate") else "")
+          and csv_by_id[c["id"]]["void_approver"] == c.get("voidApprover", "")
+          and csv_by_id[c["id"]]["stop_reference"] == c.get("stopReference", "")
+          and csv_by_id[c["id"]]["statement_date"] == (date.fromisoformat(c["statementDate"]).strftime("%d/%m/%Y") if c.get("statementDate") else "")
           for c in cheques))
 check("CSV outstanding totals match",
       sum(float(r["amount_egp"]) for r in rows
@@ -586,8 +708,8 @@ wb = load_workbook(ROOT / "cheque-register-control.xlsx")
 expected_sheets = ["الرئيسية", "إعدادات", "سجل الشيكات الواردة", "سجل الشيكات الصادرة",
                    "الاستحقاقات بالأسبوع", "لوحة المتابعة", "مقاصة وتخصيص",
                    "توقعات المقاصة", "أعمار المرتجعة", "حيازة ودفعات وخطر",
-                   "فحوصات", "شرح"]
-check("workbook 12 sheets Home first guide last", wb.sheetnames == expected_sheets, str(wb.sheetnames))
+                   "دفاتر وملغي وكشف وايقاف", "فحوصات", "شرح"]
+check("workbook 13 sheets Home first guide last", wb.sheetnames == expected_sheets, str(wb.sheetnames))
 check("workbook Home links to every sheet + back-to-home elsewhere",
       all(any(c.hyperlink and sheet_name in str(c.hyperlink.location or "")
               for row in wb["الرئيسية"].iter_rows() for c in row)
@@ -614,9 +736,14 @@ check("dashboard uses SUMIFS/COUNTIFS",
       sum("SUMIFS" in f for f in dash_formulas) >= 8
       and any("COUNTIFS" in str(dash.cell(r, 3).value or "") for r in range(4, 19)))
 checks_ws = wb["فحوصات"]
-check_formulas = [str(checks_ws.cell(r, 2).value or "") for r in range(4, 16)]
-check("12 zero-check formulas present",
-      len(check_formulas) == 12 and all(f.startswith("=") for f in check_formulas))
+check_formulas = [str(checks_ws.cell(r, 2).value or "") for r in range(4, 19)]
+check("15 zero-check formulas present",
+      len(check_formulas) == 15 and all(f.startswith("=") for f in check_formulas))
+books_ws = wb["دفاتر وملغي وكشف وايقاف"]
+check("workbook books sheet leaf formulas live",
+      all(str(books_ws.cell(4, c).value or "").startswith("=") for c in range(7, 14))
+      and "COUNTIFS" in str(books_ws.cell(4, 8).value)
+      and str(books_ws.cell(23, 7).value).startswith("="))
 cal = wb["الاستحقاقات بالأسبوع"]
 check("maturity calendar formulas present",
       all(str(cal.cell(r, 2).value or "").startswith("=") for r in range(4, 11))
@@ -682,7 +809,7 @@ if soffice:
                   all(g is not None and abs(g - e) < 0.01 for g, e in zip(got, exp_dash)),
                   str(got))
             rchecks = rwb["فحوصات"]
-            diffs = [rchecks.cell(r, 2).value for r in range(4, 16)]
+            diffs = [rchecks.cell(r, 2).value for r in range(4, 19)]
             check("LibreOffice zero-check cells all = 0",
                   all(v is not None and abs(v) < 0.005 for v in diffs), str(diffs))
             rcal = rwb["الاستحقاقات بالأسبوع"]
@@ -719,6 +846,17 @@ if soffice:
                   and abs(rcust["B12"].value - 28000) < 0.01
                   and abs(rcust["B13"].value - 16400) < 0.01,
                   str([rcust.cell(r, 2).value for r in range(4, 14)]))
+            rbooks = rwb["دفاتر وملغي وكشف وايقاف"]
+            check("LibreOffice v5 book leaves + void/statement/stop summary",
+                  [rbooks.cell(4, c).value for c in range(7, 14)]
+                  == [25, 11, 1, 13, 500113, 0, 0]
+                  and [rbooks.cell(r, 7).value for r in range(11, 26)]
+                  == [25, 11, 1, 13, 0, 0, 2, 2, 7, 5, 1, 1, 0, 1, 0]
+                  and abs(rbooks.cell(17, 8).value - 36800) < 0.01
+                  and abs(rbooks.cell(19, 8).value - 385000) < 0.01
+                  and abs(rbooks.cell(21, 8).value + 50) < 0.01
+                  and abs(rbooks.cell(24, 8).value - 21300) < 0.01,
+                  str([rbooks.cell(4, c).value for c in range(7, 14)]))
             check("LibreOffice maturity totals reconcile",
                   abs((rcal["B10"].value or -1) - EXP["recv_out"]) < 0.01
                   and abs((rcal["D10"].value or -1) - EXP["iss_out"]) < 0.01
@@ -734,7 +872,9 @@ check("preview labelled illustration, not screenshot",
 for token in ["507,250", "208,250", "112,800", "299,000", "120,050", "64,500"]:
     check(f"preview shows {token}", token in preview)
 for token in ["507,250", "208,250", "299,000", "120,050", "36,500", "112,800",
-              "456,050", "65,800", "157,150", "الإصدار 4 — 29/12/2026", "الحساب الوسيط للمقاصة", "سلسلة التظهير",
+              "456,050", "65,800", "157,150", "الإصدار 4 — 29/12/2026",
+              "الإصدار 5 — 02/01/2027", "500113", "36,800", "243,500",
+              "الحساب الوسيط للمقاصة", "سلسلة التظهير",
               "توقعات المقاصة", "أعمار المرتجعة", "ليست ضمانا من البنك", "cheque-register-control",
               "https://ahmedezzat72.github.io/", "https://github.com/ahmedezzat72",
               "أحمد عزت أحمد", "python3 tests/run_tests.py", "build_workbook.py"]:
@@ -767,6 +907,13 @@ v4_phrases = ["توقعات حركة البنك من المقاصة", "أعما�
               "رقم الشيك نفسه موجود على بنك مختلف", "الوضع الداكن"]
 check("v4 added Arabic phrases present with no shadda",
       all(ph in html + readme and "\u0651" not in ph for ph in v4_phrases))
+v5_phrases = ["دفاتر الشيكات والملغي وكشف البنك وايقاف الصرف", "الورقة التالية",
+              "فجوات غير مفسرة", "معتمد الالغاء (مختلف عن المعد)",
+              "مطابقة سطر كشف البنك", "غير مطابق بعد",
+              "تعليمة ايقاف صرف", "مرجع صورة الشيك (نص فقط، بلا رفع)",
+              "الورقة الملغاة مستهلكة"]
+check("v5 added Arabic phrases present with no shadda",
+      all(ph in html + readme and "\u0651" not in ph for ph in v5_phrases))
 check("no salary/price/hours/location exclusions in v4 surfaces",
       not re.search(r"Shebin|شبين|\bsalary\b|EGP/month|per month|/week\b",
                     html + readme, re.I))

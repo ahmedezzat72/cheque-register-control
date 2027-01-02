@@ -8,7 +8,11 @@ presented -> cleared / bounced / cancelled), maturity calendar, bounced
 follow-up with replacement link, and zero-difference checks. v3: clearing suspense, invoice allocation, endorsement chain, replacement chain. v4: bank clearing forecast (weekly, 90 days,
 opening balance input), returned-cheque follow-up aging with next
 follow-up date, custody/handover log, deposit batches per bank/date,
-party risk and duplicate-number warning. Home sheet first with links,
+party risk and duplicate-number warning. v5: cheque-book/leaf inventory
+per bank (range, used, void, remaining, next leaf, unexplained gaps),
+void register with reason and approver different from preparer, bank
+statement line matching for cleared cheques, stop-payment log, cheque
+image reference note. Home sheet first with links,
 back-to-home on every other sheet, guide last.
 
 Yellow cells = inputs. Blue cells = formulas (SUMIFS / COUNTIFS).
@@ -82,6 +86,22 @@ DEPOSIT_BATCH = {"R-04": ("DEP-S-01", date(2026,12,24)),
                  "R-15": ("DEP-S-02", date(2026,12,26))}
 CLEARING_DUE = {"R-04": date(2026,12,28), "R-15": date(2026,12,29),
                 "I-09": date(2026,12,28)}
+# v5 SAMPLE extras by cheque id (additive, totals unchanged)
+PREPARED_BY = {"R-16": "محاسب الخزنة — SAMPLE", "I-01": "محاسب الموردين — SAMPLE",
+               "I-11": "محاسب الموردين — SAMPLE"}
+VOID_INFO = {
+    "R-16": ("الغي باتفاق مع العميل واستبدل بتحويل بنكي — SAMPLE", "مدير الحسابات — SAMPLE"),
+    "I-11": ("خطا قبل التسليم للمورد، الورقة ملغاة ومحفوظة — SAMPLE", "مدير الحسابات — SAMPLE")}
+STATEMENT = {"R-05": (date(2026,11,16), 54000), "R-09": (date(2026,10,21), 95950),
+             "R-17": (date(2026,9,16), 60000), "I-02": (date(2026,12,16), 31500),
+             "I-04": (date(2026,11,21), 26000), "I-07": (date(2026,10,11), 72000)}
+STOP_INFO = {"I-08": (date(2026,12,23), date(2027,1,22),
+                      "تعليمة ايقاف صرف مسجلة لدى البنك بعد فقدان الشيك — SAMPLE",
+                      "STOP-S-01")}
+IMAGE_REF = {"R-01": "IMG-S-001 وجه وظهر — SAMPLE"}
+# v5 cheque books SAMPLE: (code, bank, first leaf, last leaf, received, custodian)
+CHEQUE_BOOKS = [("BK-S-01", "بنك الواحة", 500101, 500125, date(2026,8,1),
+                 "خزنة الفرع الرئيسي — SAMPLE")]
 
 RECV_STATUSES = ["مستلم", "مودع بالبنك", "محصل", "مرتجع", "مظهر للغير", "ملغي"]
 ISS_STATUSES = ["مصدر", "مقدم للصرف", "مصروف", "مرتجع", "ملغي"]
@@ -123,6 +143,7 @@ V3 = "مقاصة وتخصيص"
 FORECAST = "توقعات المقاصة"
 AGING = "أعمار المرتجعة"
 CUSTODY_SHEET = "حيازة ودفعات وخطر"
+BOOKS_SHEET = "دفاتر وملغي وكشف وايقاف"
 CHECKS = "فحوصات"
 
 FIRST, LAST = 4, 63          # register data rows (seed + spare rows)
@@ -203,9 +224,10 @@ def add_list_validation(ws, formula, rng):
 def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
     ws = wb.create_sheet(title)
     setup_sheet(ws, title, [9, 13, 15, 27, 13, 13, 15, 14, 14, 13, 34, 14, 15, 13, 30,
-                            14, 14, 15, 13, 14, 14, 24, 34, 16, 14], tab=tab)
+                            14, 14, 15, 13, 14, 14, 24, 34, 16, 14,
+                            22, 30, 22, 15, 15, 14, 15, 15, 30, 16, 26, 13], tab=tab)
     title_block(ws, title,
-                "بيانات SAMPLE خيالية • أصفر = إدخال • أزرق = معادلة • حدث الحالة وتاريخها مع كل خطوة في مراحل الشيك", 25)
+                "بيانات SAMPLE خيالية • أصفر = إدخال • أزرق = معادلة • حدث الحالة وتاريخها مع كل خطوة في مراحل الشيك", 37)
     header_row(ws, 3, ["المعرف", "رقم الشيك", "البنك", party_label, "تاريخ الإصدار",
                        "تاريخ الاستحقاق", "المبلغ (ج.م)", "الفاتورة المرتبطة", "الحالة",
                        "تاريخ الحالة", "ملاحظة متابعة", "رابط بديل/أصل",
@@ -214,7 +236,14 @@ def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
                        "التاريخ البنكي المتوقع", "أيام منذ الارتجاع",
                        "مغطى ببديل", "غير مغطى", "مكان الحفظ / الحيازة الحالية",
                        "سجل التسليم (التاريخ|من|الى|ملاحظة؛تسليم اخر)",
-                       "رقم دفعة الايداع (وارد فقط)", "تاريخ الايداع في البنك"])
+                       "رقم دفعة الايداع (وارد فقط)", "تاريخ الايداع في البنك",
+                       "معد الشيك (من اصدره او سجله)", "سبب الالغاء (للملغي)",
+                       "معتمد الالغاء (مختلف عن المعد)",
+                       "تاريخ سطر كشف البنك (للمحصل والمصروف)",
+                       "مبلغ سطر كشف البنك (ج.م)", "فرق كشف البنك",
+                       "تاريخ تعليمة ايقاف الصرف", "ايقاف الصرف ساري حتى",
+                       "سبب ايقاف الصرف", "مرجع البنك لايقاف الصرف",
+                       "مرجع صورة الشيك (نص فقط، بلا رفع)", "رقم الورقة (رقمي)"])
     out_cond = ",".join(f'$I{{r}}="{s}"' for s in outstanding)
     for r in range(FIRST, LAST + 1):
         row = seed[r - FIRST] if r - FIRST < len(seed) else None
@@ -259,6 +288,25 @@ def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
         put(ws, r, 23, HANDOVER.get(cheque_id), YELLOW)
         put(ws, r, 24, batch[0], YELLOW, None, NORMAL, CENTER)
         put(ws, r, 25, batch[1], YELLOW, DATEFMT, NORMAL, CENTER)
+        void = VOID_INFO.get(cheque_id, (None, None))
+        stmt = STATEMENT.get(cheque_id, (None, None))
+        stop = STOP_INFO.get(cheque_id, (None, None, None, None))
+        put(ws, r, 26, PREPARED_BY.get(cheque_id), YELLOW)
+        put(ws, r, 27, void[0], YELLOW)
+        put(ws, r, 28, void[1], YELLOW)
+        put(ws, r, 29, stmt[0], YELLOW, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 30, stmt[1], YELLOW, MONEY, NORMAL, CENTER)
+        cleared_label = "محصل" if title == RECV else "مصروف"
+        put(ws, r, 31,
+            f'=IF(OR($A{r}="",$I{r}<>"{cleared_label}",$AD{r}=""),"",$AD{r}-$G{r})',
+            BLUE, MONEY2, NORMAL, CENTER)
+        put(ws, r, 32, stop[0], YELLOW, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 33, stop[1], YELLOW, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 34, stop[2], YELLOW)
+        put(ws, r, 35, stop[3], YELLOW, None, NORMAL, CENTER)
+        put(ws, r, 36, IMAGE_REF.get(cheque_id), YELLOW)
+        put(ws, r, 37, f'=IF($A{r}="",0,IFERROR(VALUE($B{r}),0))',
+            BLUE, '#,##0;-#,##0;""', NORMAL, CENTER)
     add_list_validation(ws, '"' + ",".join(statuses) + '"', f"I{FIRST}:I{LAST}")
     add_list_validation(ws, f"'{SETTINGS}'!$A$11:$A$18", f"C{FIRST}:C{LAST}")
     dv = DataValidation(type="decimal", operator="greaterThan", formula1="0",
@@ -274,7 +322,7 @@ def build_register(wb, title, seed, statuses, outstanding, party_label, tab):
         FormulaRule(formula=[f'ISNUMBER(SEARCH("⚠",O{FIRST}))'],
                     fill=PatternFill("solid", fgColor="FCE5CD"),
                     font=Font(bold=True, color="7A3B00")))
-    ws.print_area = f"A1:Y{LAST}"
+    ws.print_area = f"A1:AK{LAST}"
     return ws
 
 
@@ -317,6 +365,7 @@ def build():
         ("توقعات المقاصة v4", "حركة بنك متوقعة أسبوعيا لأجل 90 يوما من تاريخ التقييم: وارد قائم متوقع دخوله وصادر قائم متوقع خروجه بالتاريخ البنكي المتوقع في السجلين، مع صافي تراكمي ورصيد متوقع من رصيد افتتاحي تدخله في اعدادات، وأدنى رصيد متوقع وتنبيه إن أصبح سالبا. توقعات مبنية على التواريخ المتوقعة وليست ضمانا من البنك."),
         ("أعمار المرتجعة v4", "الشيكات المرتجعة بأعمارها منذ تاريخ الارتجاع في فئات 0-7 و8-30 و31-60 وأكثر من 60 يوما، مع المغطى ببديل وغير المغطى وموعد المتابعة القادم، والمتأخر منه يظهر في تنبيه السجل."),
         ("حيازة ودفعات وخطر v4", "مكان حفظ كل شيك وارد قائم وسجل تسليمه، ودفعات الايداع لكل بنك وتاريخ باجمالي كل دفعة وفحص صفر، وخطر كل طرف من قائم ومرتجع ونسبة ارتجاع من المحسوم. رقم الشيك المكرر عبر بنوك مختلفة تحذير في التطبيق، والتكرار على نفس البنك ممنوع."),
+        ("دفاتر وملغي وكشف وايقاف v5", "سجل كل دفتر شيكات صادر ببنكه واول ورقة واخر ورقة وحائزه في شيت دفاتر وملغي وكشف وايقاف، فتحسب المعادلات الاوراق المستخدمة والملغاة والمتبقية والورقة التالية والفجوات غير المفسرة من سجل الصادرة. الشيك الملغي يوثق في اعمدة المعد وسبب الالغاء ومعتمد الالغاء، ويجب ان يختلف المعتمد عن المعد، والورقة الملغاة مستهلكة ولا يعاد رقمها. لكل محصل او مصروف اكتب تاريخ سطر كشف البنك ومبلغه فيظهر الفرق وغير المطابق، وهي مطابقة سطر بسطر لا تسوية بنكية كاملة. ايقاف الصرف تعليمة بنكية على شيك صادر سلم فعلا بتاريخ وانتهاء وسبب ومرجع بنك، والالغاء وحده لا يوقف شيكا بيد المستفيد فراجع بنكك. مرجع صورة الشيك نص مرجعي فقط بلا رفع صور."),
         ("الرئيسية", "الشيت الاول فيه روابط لكل الشيتات ومؤشرات مختصرة، وفي كل شيت اخر رابط رجوع للرئيسية، وهذا الشرح اخر شيت."),
         ("فحوصات", "كل فرق يجب أن يكون 0.00: كل شيك في حالة واحدة، ومجموع الحالات يساوي إجمالي السجل."),
         ("إضافة شيك جديد", "املأ الصف الأصفر التالي في السجل المناسب (المعرف، الرقم، البنك، الطرف، التواريخ، المبلغ، الفاتورة، الحالة)."),
@@ -697,6 +746,144 @@ def build():
     ws.freeze_panes = "A4"
     ws.print_area = "A1:G22"
 
+    # --------------------------- دفاتر وملغي وكشف وايقاف v5
+    ws = wb.create_sheet(BOOKS_SHEET)
+    setup_sheet(ws, BOOKS_SHEET,
+                [22, 18, 13, 13, 14, 26, 12, 12, 12, 12, 16, 14, 14],
+                landscape=True, tab=GOLD)
+    title_block(ws, "دفاتر الشيكات والملغي وكشف البنك وايقاف الصرف — v5",
+                "اوراق كل دفتر من سجل الصادرة • ملغي بسبب ومعتمد مختلف عن المعد • مطابقة سطر كشف • ايقاف صرف • SAMPLE", 13)
+    header_row(ws, 3, ["رقم او كود دفتر الشيكات", "بنك الدفتر", "اول ورقة",
+                       "اخر ورقة", "تاريخ استلام الدفتر", "حائز الدفتر",
+                       "كل الاوراق", "مستخدمة", "ملغاة", "متبقية",
+                       "الورقة التالية", "فجوات غير مفسرة", "فحص الاوراق"])
+    ws.auto_filter.ref = None
+    for i in range(5):
+        r = 4 + i
+        book = CHEQUE_BOOKS[i] if i < len(CHEQUE_BOOKS) else (None,) * 6
+        put(ws, r, 1, book[0], YELLOW, None, BOLD, CENTER)
+        put(ws, r, 2, book[1], YELLOW, None, NORMAL, CENTER)
+        put(ws, r, 3, book[2], YELLOW, MONEY, NORMAL, CENTER)
+        put(ws, r, 4, book[3], YELLOW, MONEY, NORMAL, CENTER)
+        put(ws, r, 5, book[4], YELLOW, DATEFMT, NORMAL, CENTER)
+        put(ws, r, 6, book[5], YELLOW)
+        q = chr(34)
+        in_range = (f"'{ISS}'!$C${FIRST}:$C${LAST},$B{r},"
+                    f"'{ISS}'!$AK${FIRST}:$AK${LAST},{q}>={q}&$C{r},"
+                    f"'{ISS}'!$AK${FIRST}:$AK${LAST},{q}<={q}&$D{r}")
+        max_leaf = (f"SUMPRODUCT(MAX(('{ISS}'!$C${FIRST}:$C${LAST}=$B{r})*"
+                    f"('{ISS}'!$AK${FIRST}:$AK${LAST}>=$C{r})*"
+                    f"('{ISS}'!$AK${FIRST}:$AK${LAST}<=$D{r})*"
+                    f"'{ISS}'!$AK${FIRST}:$AK${LAST}))")
+        put(ws, r, 7, f'=IF($A{r}="","",$D{r}-$C{r}+1)', BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 8, f'=IF($A{r}="","",COUNTIFS({in_range},'
+                      f"'{ISS}'!$I${FIRST}:$I${LAST},\"<>ملغي\"))",
+            BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 9, f'=IF($A{r}="","",COUNTIFS({in_range},'
+                      f"'{ISS}'!$I${FIRST}:$I${LAST},\"ملغي\"))",
+            BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 10, f'=IF($A{r}="","",MAX(0,$G{r}-$H{r}-$I{r}))',
+            BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 12,
+            f'=IF($A{r}="","",IF(($H{r}+$I{r})=0,0,MAX(0,({max_leaf}-$C{r}+1)-$H{r}-$I{r})))',
+            BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 11,
+            f'=IF($A{r}="","",IF($J{r}=0,"لا توجد — الدفتر منتهي",'
+            f'IF($L{r}>0,"راجع الفجوات",'
+            f'IF(($H{r}+$I{r})=0,$C{r},{max_leaf}+1))))',
+            BLUE, MONEY, BOLD, CENTER)
+        put(ws, r, 13, f'=IF($A{r}="","",$G{r}-$H{r}-$I{r}-$J{r})',
+            BLUE, MONEY2, BOLD, CENTER)
+    put(ws, 10, 1, "ملخص الملغي وكشف البنك وايقاف الصرف (معادلات من السجلين)",
+        ACCENT_FILL, font=WHITE_BOLD)
+    ws.merge_cells("A10:M10")
+
+    def sp(sheet, *conds):
+        return "SUMPRODUCT(" + "*".join(
+            f"('{sheet}'!${c}${FIRST}:${c}${LAST}{op})" for c, op in conds) + ")"
+
+    def cleared_sp(*extra):
+        return ("=" + sp(RECV, ("I", '="محصل"'), *extra) + "+"
+                + sp(ISS, ("I", '="مصروف"'), *extra))
+
+    def cleared_sumifs(col, *extra):
+        return ("=" + sumifs(RECV, col, ("I", '"محصل"'), *extra) + "+"
+                + sumifs(ISS, col, ("I", '"مصروف"'), *extra))
+
+    matched = ("=" + sp(RECV, ("I", '="محصل"'), ("AC", '<>""'),
+                        ("AE", '<>""'), ("AE", ">-0.005"), ("AE", "<0.005"))
+               + "+" + sp(ISS, ("I", '="مصروف"'), ("AC", '<>""'),
+                          ("AE", '<>""'), ("AE", ">-0.005"), ("AE", "<0.005")))
+    diff_rows = ("=" + sp(RECV, ("I", '="محصل"'), ("AC", '<>""'),
+                          ("AE", '<>""'))
+                 + "+" + sp(ISS, ("I", '="مصروف"'), ("AC", '<>""'),
+                            ("AE", '<>""')) + "-G20")
+
+    def complete_void_for(sheet):
+        q = chr(34)
+        rng = lambda col: f"'{sheet}'!${col}${FIRST}:${col}${LAST}"
+        return (f"SUMPRODUCT(({rng('I')}={q}ملغي{q})*({rng('AA')}<>{q}{q})*"
+                f"({rng('AB')}<>{q}{q})*({rng('Z')}<>{q}{q})*"
+                f"({rng('AB')}<>{rng('Z')}))")
+
+    complete_void = "=" + complete_void_for(RECV) + "+" + complete_void_for(ISS)
+    def active_stop(with_amount):
+        q = chr(34)
+        rng = lambda col: f"'{ISS}'!${col}${FIRST}:${col}${LAST}"
+        core = (f"({rng('AF')}<>{q}{q})*"
+                f"(({rng('AG')}={q}{q})+({rng('AG')}>={ASOF_REF}))*"
+                f"(({rng('I')}={q}مصدر{q})+({rng('I')}={q}مقدم للصرف{q}))")
+        if with_amount:
+            core += f"*{rng('G')}"
+        return f"=SUMPRODUCT({core})"
+
+    stop_total_minus_active = (
+        f"=COUNTIFS('{ISS}'!$AF${FIRST}:$AF${LAST},{chr(34)}<>{chr(34)})-G24")
+
+    summary_rows = [
+        ("كل اوراق الدفاتر المسجلة", "=SUM(G4:G8)", None, "مجموع نطاقات الدفاتر اعلاه"),
+        ("اوراق مستخدمة", "=SUM(H4:H8)", None, "شيكات صادرة داخل نطاق دفترها وليست ملغاة"),
+        ("اوراق ملغاة مستهلكة", "=SUM(I4:I8)", None, "الورقة الملغاة لا يعاد استخدام رقمها"),
+        ("اوراق متبقية", "=SUM(J4:J8)", None, "اطلب دفترا جديدا قبل نفاد المتبقي"),
+        ("فجوات اوراق غير مفسرة", "=SUM(L4:L8)", None, "ارقام قفزت بلا شيك ولا الغاء — تراجع"),
+        ("فحص الاوراق (الفرق لازم صفر)", "=SUM(M4:M8)", None,
+         "كل الاوراق = مستخدمة + ملغاة + متبقية"),
+        ("سجل الملغي: عدد الشيكات الملغاة",
+         "=" + countifs(RECV, ("I", '"ملغي"')) + "+"
+         + countifs(ISS, ("I", '"ملغي"')),
+         "=" + sumifs(RECV, "G", ("I", '"ملغي"')) + "+"
+         + sumifs(ISS, "G", ("I", '"ملغي"')), "وارد وصادر ملغي بقيمته"),
+        ("ملغي مكتمل التوثيق (سبب ومعتمد مختلف عن المعد)", complete_void,
+         "=G17-G18", "العمود التالي هو الناقص الذي يراجع"),
+        ("محصل ومصروف", cleared_sp(), cleared_sumifs("G"),
+         "اساس مطابقة سطر كشف البنك"),
+        ("مطابق لسطر كشف البنك", matched,
+         None, "بتاريخ ومبلغ كشف وفرق صفر"),
+        ("بفرق عن سطر كشف البنك", diff_rows,
+         "=" + sumifs(RECV, "AE", ("I", '"محصل"')) + "+"
+         + sumifs(ISS, "AE", ("I", '"مصروف"')),
+         "مجموع فروق الكشف، وفي SAMPLE فرق واحد"),
+        ("محصل ومصروف غير مطابق بعد", "=G19-G20-G21",
+         None, "بلا تاريخ او مبلغ سطر كشف"),
+        ("فحص مطابقة كشف البنك (الفرق لازم صفر)", "=G19-G20-G21-G22", None,
+         "محصل ومصروف = مطابق + بفرق + غير مطابق"),
+        ("تعليمات ايقاف صرف سارية", active_stop(False), active_stop(True),
+         "على شيك صادر قائم ولم تنته تعليمته عند تاريخ التقييم"),
+        ("ايقاف صرف منتهي او مغلق", stop_total_minus_active, None,
+         "المنتهي يراجع مع البنك قبل اي شيك بديل"),
+    ]
+    for i, (label, value, amount, note) in enumerate(summary_rows):
+        r = 11 + i
+        ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=6)
+        put(ws, r, 1, label, LIGHT_FILL if i % 2 == 0 else None, font=BOLD)
+        put(ws, r, 7, value, BLUE, MONEY2 if "فحص" in label else MONEY,
+            BOLD, CENTER)
+        put(ws, r, 8, amount if amount else "—", BLUE, MONEY, NORMAL, CENTER)
+        ws.merge_cells(start_row=r, start_column=9, end_row=r, end_column=13)
+        put(ws, r, 9, note, font=SMALL)
+    ws.freeze_panes = "A4"
+    ws.print_area = "A1:M25"
+
     # ------------------------------------------------------------- فحوصات
     ws = wb.create_sheet(CHECKS)
     setup_sheet(ws, CHECKS, [58, 20, 16, 44], landscape=False, tab=TEAL2)
@@ -747,6 +934,15 @@ def build():
         ("حيازة الوارد القائم − قائم الوارد في اللوحة",
          f"='{CUSTODY_SHEET}'!B4-'{DASH}'!B4",
          "كل وارد قائم له حيازة محسوبة"),
+        ("اوراق الدفاتر: كل الاوراق − مستخدمة − ملغاة − متبقية",
+         f"='{BOOKS_SHEET}'!G16",
+         "فحص اوراق الدفاتر في شيت دفاتر وملغي وكشف وايقاف"),
+        ("مطابقة كشف البنك: محصل ومصروف − مطابق − بفرق − غير مطابق",
+         f"='{BOOKS_SHEET}'!G23",
+         "فحص مطابقة سطر كشف البنك"),
+        ("سجل الملغي: ملغي − مكتمل − ناقص",
+         f"='{BOOKS_SHEET}'!G17-'{BOOKS_SHEET}'!G18-'{BOOKS_SHEET}'!H18",
+         "كل ملغي اما مكتمل التوثيق او ناقص يراجع"),
         ("صفوف بمبلغ بلا معرف (وارد + صادر)",
          f"=COUNTIFS('{RECV}'!$A${FIRST}:$A${LAST},\"\",'{RECV}'!$G${FIRST}:$G${LAST},\">0\")"
          f"+COUNTIFS('{ISS}'!$A${FIRST}:$A${LAST},\"\",'{ISS}'!$G${FIRST}:$G${LAST},\">0\")",
@@ -768,7 +964,7 @@ def build():
     ws = wb.create_sheet(HOME)
     setup_sheet(ws, HOME, [34, 22, 62], landscape=False, tab=GOLD)
     title_block(ws, "سجل الشيكات والشيكات الآجلة — الرئيسية",
-                "روابط لكل الشيتات ومؤشرات مختصرة • بيانات SAMPLE خيالية فقط • الاصدار 4 — 29/12/2026",
+                "روابط لكل الشيتات ومؤشرات مختصرة • بيانات SAMPLE خيالية فقط • الاصدار 5 — 02/01/2027",
                 3, home=True)
     header_row(ws, 3, ["الشيت", "القيمة / الرابط", "ماذا فيه؟"])
     ws.auto_filter.ref = None
@@ -782,6 +978,7 @@ def build():
         (FORECAST, "حركة بنك متوقعة 90 يوما اسبوعيا وادنى رصيد متوقع"),
         (AGING, "اعمار المرتجعة ومغطى وغير مغطى ومواعيد المتابعة"),
         (CUSTODY_SHEET, "حيازة ودفعات ايداع لكل بنك وتاريخ وخطر كل طرف"),
+        (BOOKS_SHEET, "دفاتر شيكات واوراقها وسجل ملغي ومطابقة كشف بنك وايقاف صرف"),
         (CHECKS, "فحوص صفرية كل فرق فيها لازم صفر"),
         (GUIDE, "شرح الاستخدام خطوة بخطوة (اخر شيت)"),
     ]
@@ -802,6 +999,9 @@ def build():
         ("اجمالي المرتجع", f"='{DASH}'!B12"),
         ("اجمالي دفعات الايداع", f"='{CUSTODY_SHEET}'!B7"),
         ("وارد قائم بلا مكان حفظ", f"='{CUSTODY_SHEET}'!B5"),
+        ("اوراق دفاتر متبقية", f"='{BOOKS_SHEET}'!G14"),
+        ("محصل ومصروف غير مطابق لكشف البنك", f"='{BOOKS_SHEET}'!G22"),
+        ("تعليمات ايقاف صرف سارية", f"='{BOOKS_SHEET}'!G24"),
     ]
     base = 4 + len(home_links) + 1
     put(ws, base, 1, "مؤشرات مختصرة (معادلات)", ACCENT_FILL, font=WHITE_BOLD)

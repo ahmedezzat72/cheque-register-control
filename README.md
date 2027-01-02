@@ -12,18 +12,25 @@
 > returned-cheque follow-up aging with next follow-up dates, custody and
 > handover log per cheque, deposit batches per bank and date with a zero
 > check, party risk (open, bounced, bounce rate of settled), duplicate
-> cheque-number warning across banks, dark/light theme, Excel/CSV
-> import with preview, formatted Excel export, JSON backup/restore, print
-> reports and live zero-difference checks. Starts empty for real data;
-> labelled SAMPLE data is optional.
+> cheque-number warning across banks, dark/light theme, cheque-book/leaf
+> inventory per bank (range, used, void, remaining, next leaf,
+> unexplained gaps), a void register with reason and approver different
+> from preparer and leaf consumption, bank statement line matching for
+> cleared cheques (statement date/amount, difference, unmatched cleared),
+> a stop-payment instruction log (active/expired/closed), a cheque
+> image/reference note (text only, no upload), Excel/CSV import with
+> preview, formatted Excel export, JSON backup v5/restore, print reports
+> and live zero-difference checks. Starts empty for real data; labelled
+> SAMPLE data is optional.
 >
 > **Topics:** `cheque-register` `post-dated-cheques` `treasury` `cash-control`
-> `arabic` `rtl` `excel` `openpyxl` `accounting` `maturity-calendar` `clearing-forecast` `returned-cheque-aging`
+> `arabic` `rtl` `excel` `openpyxl` `accounting` `maturity-calendar` `clearing-forecast` `returned-cheque-aging` `cheque-book` `void-register` `stop-payment`
 >
 > **Live demo:** https://ahmedezzat72.github.io/cheque-register-control/
 > **Repository:** https://github.com/ahmedezzat72/cheque-register-control
 
 أداة صممها محاسب بمساعدة الذكاء الاصطناعي (accountant-designed, AI-assisted).
+**الإصدار 5 — 02/01/2027:** رقابة دفاتر الشيكات واوراقها لكل بنك: كود الدفتر والبنك ونطاق الاوراق وتاريخ الاستلام والحائز، مع مستخدمة وملغاة ومتبقية والورقة التالية وفجوات غير مفسرة ورفض تداخل دفترين على نفس البنك وتنبيه صادر خارج نطاق دفتر لبنكه. وسجل ملغي بسبب الالغاء والمعد والمعتمد، ويجب ان يختلف المعتمد عن المعد، والورقة الملغاة مستهلكة ولا يعاد رقمها، والناقص التوثيق يظهر للمراجعة. ومطابقة سطر كشف البنك لكل محصل او مصروف بتاريخ ومبلغ الكشف والفرق وقائمة غير مطابق بعد وفحص صفر، وهي مطابقة سطر بسطر داخل السجل لا تسوية بنكية كاملة. وسجل تعليمات ايقاف صرف لشيك صادر سلم فعلا بتاريخ التعليمة وانتهائها والسبب ومرجع البنك وحالة سارية او منتهية او مغلقة، مع تنبيه ان الالغاء وحده لا يوقف شيكا بيد المستفيد ومراجعة البنك في الاجراء والمدة. ومرجع صورة الشيك حقل نصي لرقم او مكان الصورة عندك فقط، فلا رفع ولا تخزين صور. نسخة JSON صارت إصدار 5 وتحفظ الدفاتر وحقول الملغي وكشف البنك وايقاف الصرف ومرجع الصورة، واستعادة نسخ الإصدار 3 و4 تعمل وتكمل الحقول الجديدة فارغة والدفاتر فارغة. اجماليات SAMPLE الاصلية لم تتغير، واضافات v5 في SAMPLE: دفتر BK-S-01 على بنك الواحة من 500101 الى 500125 فيه 11 ورقة مستخدمة وورقة ملغاة و13 متبقية والورقة التالية 500113 وبلا فجوات، وملغي مكتمل شيكان 36,800 ج.م، ومطابقة كشف: 5 مطابق 243,500 ج.م وشيك بفرق -50 ج.م وشيك غير مطابق 45,500 ج.م من محصل ومصروف 385,000 ج.م، وتعليمة ايقاف صرف سارية واحدة 21,300 ج.م.
 **الإصدار 4 — 29/12/2026:** توقعات حركة البنك من المقاصة لأجل 30 أو 60 أو 90 يوما، يوميا أو أسبوعيا، بتاريخ التحصيل أو الخصم المتوقع للمودع والمقدم وبتاريخ الاستحقاق لغيرهما من القائم، مع رصيد بنكي افتتاحي اختياري يدخله المستخدم وأدنى رصيد متوقع وتاريخه وتنبيه ان صار الرصيد المتوقع سالبا. وأعمار متابعة الشيكات المرتجعة منذ تاريخ الارتجاع في فئات 0-7 و8-30 و31-60 وأكثر من 60 يوما، مع المغطى ببديل وغير المغطى وموعد متابعة قادم اختياري لكل شيك يظهر متأخره في قائمة المتابعة. ويضيف ايضا حيازة ومكان حفظ وسجل تسليم لكل شيك منفصلا عن حالته، ودفعات ايداع لكل بنك وتاريخ باجمالي كل دفعة وفحص صفر، وخطر كل طرف من قائم ومرتجع ونسبة ارتجاع من المحسوم، وتحذير رقم شيك مكرر عبر بنوك مختلفة، ووضعا داكنا وفاتحا محفوظا. نسخة JSON صارت إصدار 4 وتحفظ الرصيد الافتتاحي ومواعيد المتابعة والحيازة وسجل التسليم ودفعات الايداع، واستعادة نسخة الإصدار 3 تعمل وتكمل الحقول الجديدة فارغة. اجماليات SAMPLE الاصلية لم تتغير، وحقول الحيازة والدفعات اضافة فقط: دفعات الايداع في SAMPLE مقدارها 44,400 ج.م في دفعتين، والوارد القائم بلا مكان حفظ 36,500 ج.م. الإصدار 3 كان الحساب الوسيط للمقاصة بحساب وتاريخ تحصيل أو خصم متوقع، وتخصيصا على فواتير مع غير مخصص، وسلسلة التظهير بنوع وضمان، وسلسلة استبدال بغير مغطى من غير مضاعفة الأصل. الإصدار 2 كان ترقية الاستخدام الحقيقي: يبدأ التطبيق فارغا
 لبياناتك الفعلية مع الحفاظ على أي بيانات محفوظة سابقا في المتصفح، وبيانات
 SAMPLE اختيارية ومميزة بوضوح. أسماء وبنوك وأرقام SAMPLE **خيالية** — ليست بيانات
@@ -75,9 +82,14 @@ SAMPLE اختيارية ومميزة بوضوح. أسماء وبنوك وأرق�
 - **خطر الطرف:** لكل طرف ونوع قائم ومرتجع ومحسوم ونسبة ارتجاع من المحسوم (محصل او مصروف + مرتجع) وتعرض يساوي قائم + مرتجع، مرتبا بالتعرض.
 - **تحذير تكرار الرقم:** رقم الشيك نفسه على بنوك مختلفة تحذير يطلب المراجعة، والتكرار على نفس البنك ممنوع.
 - **وضع داكن وفاتح** محفوظ في المتصفح مع باقي البيانات.
-- **تصدير ونسخ احتياطي:** Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/مقاصة وتخصيص/توقعات مقاصة/أعمار المرتجعة/حيازة ودفعات وخطر/ملخص البنوك والأطراف) بفلاتر وإجماليات، CSV ذهاب وعودة، ونسخة JSON احتياطية إصدار 4 مع استعادة إصدار 3 و4.
+- **دفاتر الشيكات واوراقها:** دفتر لكل بنك صادر بكود ونطاق اوراق وتاريخ استلام وحائز، ومستخدمة وملغاة ومتبقية والورقة التالية وفجوات غير مفسرة، ورفض تداخل النطاقات على نفس البنك، وتنبيه شيك صادر خارج نطاق اي دفتر مسجل لبنكه. في SAMPLE دفتر واحد 25 ورقة: 11 مستخدمة و1 ملغاة و13 متبقية والورقة التالية 500113.
+- **سجل الملغي:** كل شيك ملغي بسبب الالغاء واسم المعد واسم المعتمد، والمعتمد يجب ان يختلف عن المعد والا منع الحفظ، والورقة الملغاة مستهلكة ولا يعاد رقمها، والناقص يظهر للمراجعة. في SAMPLE ملغي مكتمل شيكان 36,800 ج.م.
+- **مطابقة سطر كشف البنك:** تاريخ ومبلغ سطر الكشف لكل محصل او مصروف، وفرق كل شيك، ومطابق وبفرق وغير مطابق بعد، وفحص صفر: محصل ومصروف = مطابق + بفرق + غير مطابق. في SAMPLE مطابق 5 شيكات 243,500 ج.م، وبفرق شيك واحد -50 ج.م، وغير مطابق شيك واحد 45,500 ج.م. مطابقة سطر بسطر داخل السجل، ليست تسوية بنكية كاملة.
+- **سجل ايقاف الصرف:** تعليمة على شيك صادر سلم فعلا بتاريخ وانتهاء وسبب ومرجع بنك، وحالة سارية او منتهية او مغلقة عند تاريخ التقييم، وسبب الايقاف مطلوب مع تاريخ التعليمة. الالغاء وحده لا يوقف شيكا بيد المستفيد، فراجع بنكك في الاجراء والمدة والرسوم. في SAMPLE تعليمة سارية واحدة 21,300 ج.م.
+- **مرجع صورة الشيك:** نص مرجعي لرقم او مكان صورة الوجه والظهر عندك، بلا رفع او تخزين صور في التطبيق.
+- **تصدير ونسخ احتياطي:** Excel منسق (ملخص/شيكات/استحقاقات/مرتجعة/مقاصة وتخصيص/توقعات مقاصة/أعمار المرتجعة/حيازة ودفعات وخطر/دفاتر وملغي وكشف وايقاف/ملخص البنوك والأطراف) بفلاتر وإجماليات، CSV ذهاب وعودة، ونسخة JSON احتياطية إصدار 5 مع استعادة إصدار 3 و4 و5.
 - **تقارير طباعة:** قائمة الاستحقاقات، تقرير المرتجعة والمتابعة، كشوف
-  البنوك، ملخص الأطراف، وطباعة الصفحة A4.
+  البنوك، ملخص الأطراف، دفاتر وملغي وكشف وايقاف، وطباعة الصفحة A4.
 - **حساب وسيط للمقاصة:** المودع والمقدم يبقيان في وسيط بحساب وتاريخ تحصيل أو خصم متوقع حتى الحسم، مع متأخر الحسم وناقص البيانات، فلا يعدان نقدا في البنك.
 - **تخصيص على فواتير:** صيغة فاتورة:مبلغ؛فاتورة:مبلغ، مخصص وغير مخصص، ورفض تجاوز مبلغ الشيك.
 - **سلسلة تظهير:** حلقات بالمستلم والنوع (ناقل أو توكيلي أو تأميني) والتاريخ والضمان.
@@ -108,21 +120,25 @@ SAMPLE اختيارية ومميزة بوضوح. أسماء وبنوك وأرق�
 | إجمالي السجل (19 واردا + 12 صادرا) | 860,250 / 409,350 ج.م |
 | دفعات ايداع SAMPLE: دفعتان / بلا دفعة / فحص الدفعات | 44,400 / 210,000 ج.م / الفرق صفر |
 | وارد قائم بلا مكان حفظ | 36,500 ج.م (شيك واحد) |
+| دفتر شيكات SAMPLE: كل الاوراق / مستخدمة / ملغاة / متبقية / التالية | 25 / 11 / 1 / 13 / 500113، بلا فجوات |
+| سجل الملغي: شيكان مكتملان، ورقة مستهلكة واحدة | 36,800 ج.م |
+| مطابقة كشف البنك: مطابق / بفرق / غير مطابق | 5 شيكات 243,500 / شيك بفرق -50 / شيك 45,500 ج.م، فحص صفر |
+| ايقاف صرف ساري | تعليمة واحدة 21,300 ج.م حتى 22/01/2027 |
 
 ## التشغيل محليا
 
 **الويب:** افتح `index.html` في أي متصفح — ملف واحد، بلا أي مكتبات خارجية
 وبلا اتصال بالإنترنت. غير تاريخ التقييم فتتحدث الاستحقاقات والتنبيهات فورا.
 
-**Excel:** افتح `cheque-register-control.xlsx` — 12 شيتا عربيا RTL، الرئيسية اولا بروابط لكل الشيتات، وفي كل شيت اخر رابط رجوع للرئيسية، والشرح اخر شيت:
+**Excel:** افتح `cheque-register-control.xlsx` — 13 شيتا عربيا RTL، الرئيسية اولا بروابط لكل الشيتات، وفي كل شيت اخر رابط رجوع للرئيسية، والشرح اخر شيت:
 
 1. **الرئيسية** — روابط لكل الشيتات ومؤشرات مختصرة بمعادلات.
 2. **إعدادات** — تاريخ التقييم، حدود التنبيه (بلا إيداع / يستحق قريبا /
    أفق الصادر)، ورصيد بنكي افتتاحي اختياري يدخله المستخدم لتوقعات
    المقاصة (قيمته في SAMPLE صفر)، وقائمة البنوك لقوائم التحقق.
 3. **سجل الشيكات الواردة** — إدخال أصفر يشمل مكان الحفظ وسجل التسليم ورقم دفعة الايداع وتاريخ الايداع وموعد المتابعة القادم
-   وتاريخ التحصيل أو الخصم المتوقع، و«مبلغ قائم» وأيام الاستحقاق والتنبيه والتاريخ
-   البنكي المتوقع وأيام منذ الارتجاع والمغطى ببديل وغير المغطى معادلات
+   وتاريخ التحصيل أو الخصم المتوقع والمعد وسبب الالغاء ومعتمده وتاريخ ومبلغ سطر كشف البنك وايقاف الصرف ومرجع الصورة، و«مبلغ قائم» وأيام الاستحقاق والتنبيه والتاريخ
+   البنكي المتوقع وأيام منذ الارتجاع والمغطى ببديل وغير المغطى وفرق كشف البنك ورقم الورقة الرقمي معادلات
    زرقاء، وقائمة حالة منسدلة.
 4. **سجل الشيكات الصادرة** — نفس البنية بحالات الصادر.
 5. **الاستحقاقات بالأسبوع** — فترات أسبوعية بـ `SUMIFS`/`COUNTIFS` على عمود
@@ -135,8 +151,9 @@ SAMPLE اختيارية ومميزة بوضوح. أسماء وبنوك وأرق�
 9. **أعمار المرتجعة** — فئات الأعمار الاربع بمعادلات حية من السجلين
    وتفصيل الأقدم أولا بموعد المتابعة وفحصي تطابق يكون فيهما الفرق صفرا.
 10. **حيازة ودفعات وخطر** — حيازة الوارد القائم وبلا مكان حفظ ودفعات الايداع وفحصها الصفري وخطر اطراف SAMPLE بمعادلات حية.
-11. **فحوصات** — 12 فحص توازن (الفرق لازم صفر) يجب أن تبقى 0.00.
-12. **شرح** — ما الملف ولمن وكيف يستخدم، ونطاقه بصدق (اخر شيت).
+11. **دفاتر وملغي وكشف وايقاف** — دفاتر شيكات بادخال اصفر واوراق مستخدمة وملغاة ومتبقية وورقة تالية وفجوات بمعادلات حية من سجل الصادرة، وملخص ملغي مكتمل وناقص ومطابقة كشف بنك وايقاف صرف ساري ومنتهي او مغلق.
+12. **فحوصات** — 15 فحص توازن (الفرق لازم صفر) يجب أن تبقى 0.00.
+13. **شرح** — ما الملف ولمن وكيف يستخدم، ونطاقه بصدق (اخر شيت).
 
 الأصفر إدخال، والأزرق معادلات (`SUMIFS` / `COUNTIFS`)، وصفوف احتياطية حتى
 الصف 63 مجهزة بمعادلات محروسة، وتحقق من البيانات للحالة والبنك والمبلغ
@@ -144,7 +161,7 @@ SAMPLE اختيارية ومميزة بوضوح. أسماء وبنوك وأرق�
 خارجية. لإعادة بناء الملف: `python3 build_workbook.py` (يتطلب `openpyxl`).
 
 **CSV:** `sample-data.csv` بنفس صيغة تصدير الويب:
-`id,type,cheque_no,bank,party,issue_date,due_date,amount_egp,invoice_ref,status,status_date,follow_up_note,replacement_link,clearing_account,clearing_due,allocation,endorsement_chain,follow_up_date,custody,handover_log,deposit_batch,deposit_date`
+`id,type,cheque_no,bank,party,issue_date,due_date,amount_egp,invoice_ref,status,status_date,follow_up_note,replacement_link,clearing_account,clearing_due,allocation,endorsement_chain,follow_up_date,custody,handover_log,deposit_batch,deposit_date,prepared_by,void_reason,void_approver,statement_date,statement_amount,stop_date,stop_until,stop_reason,stop_reference,image_ref`
 — حيث `type` هي `received`/`issued` و`status` هي
 `received/deposited/cleared/bounced/endorsed/cancelled` للوارد و
 `issued/presented/cleared/bounced/cancelled` للصادر، والاستيراد يقبل نفس
@@ -182,7 +199,7 @@ python3 tests/run_tests.py
 
 ## English summary
 
-An Arabic RTL, single-file web demo plus a 12-sheet Excel workbook (Home first with links, back-to-home on every other sheet, guide last) for the
+An Arabic RTL, single-file web demo plus a 13-sheet Excel workbook (Home first with links, back-to-home on every other sheet, guide last) for the
 **cheque lifecycle register**: post-dated cheques received from customers
 (received → deposited → cleared / bounced / endorsed over / cancelled) and
 issued to suppliers (issued → presented → cleared / bounced / cancelled),
@@ -194,8 +211,8 @@ week, overdue-not-deposited, bounced count and value, issued due in the next
 attention list (due soon, bounced, stale undeposited over 30 days), filters
 that update KPIs/table/charts together, strictly validated CRUD with legal
 status transitions, Excel/CSV import with preview and numbered row errors,
-custody and handover log per cheque, deposit batches per bank and date with a zero check, party risk with bounce rate of settled amounts, a duplicate cheque-number warning across banks, a persisted dark/light theme, formatted Excel export with forecast, returned-aging and custody/deposit/risk sheets, JSON backup v4 with v3 restore, print reports (maturities,
-bounced, bank and party statements), an Arabic in-app guide, empty start
+custody and handover log per cheque, deposit batches per bank and date with a zero check, party risk with bounce rate of settled amounts, a duplicate cheque-number warning across banks, a persisted dark/light theme, cheque-book/leaf inventory per bank (range, used, void, remaining, next leaf, unexplained gaps, overlap refusal), a void register with reason and approver different from preparer and leaf consumption, bank statement line matching for cleared cheques (statement date/amount, difference, unmatched cleared, zero check; line matching inside the register, not a full bank reconciliation), a stop-payment instruction log (active/expired/closed; cancelling alone does not stop a cheque already handed over — check with your bank), a cheque image/reference note (text only, no upload), formatted Excel export with forecast, returned-aging, custody/deposit/risk and books/void/statement/stop sheets, JSON backup v5 with v3/v4 restore, print reports (maturities,
+bounced, bank and party statements, books/void/statement/stop), an Arabic in-app guide, empty start
 with optional labelled SAMPLE, double-confirmation wipe, and live
 zero-difference checks. Local browser data only and not guaranteed — keep
 JSON backups. Not banking or legal advice. Responsive from 320px to
